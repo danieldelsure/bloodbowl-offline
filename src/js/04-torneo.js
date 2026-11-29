@@ -3,16 +3,16 @@
    ===================================================================== */
 /*TOURNEY*/
 /* torneos reales disponibles; TDC es el que está en juego (se cambia con useT al elegir o continuar uno) */
-const TORNEOS = [TDC3, TDC2, TDC1];
-let TDC = TDC3;
-function useT(st) { TDC = TORNEOS.find(t => t.id === (st && st.tid)) || TDC3; }
+const TORNEOS = [TDC4, TDC3, TDC2, TDC1];
+let TDC = TDC4;
+function useT(st) { TDC = TORNEOS.find(t => t.id === (st && st.tid)) || TDC4; }
 function tNew(me) { return { me, round: 1, res: [], pair: [], tid: TDC.id }; }
 function tStandings(st) {
   const n = TDC.teams.length, rows = Array.from({ length: n }, (_, i) => ({ i, pts: 0, w: 0, d: 0, l: 0, tf: 0, ta: 0, cas: 0, opp: [], bh: 0 }));
   for (const rd of st.res) for (const [a, b, sa, sb, ca, cb] of rd) {
     const A = rows[a], B = rows[b];
     A.tf += sa; A.ta += sb; B.tf += sb; B.ta += sa; A.cas += ca; B.cas += cb; A.opp.push(b); B.opp.push(a);
-    if (sa > sb) { A.w++; A.pts += 2; B.l++; } else if (sb > sa) { B.w++; B.pts += 2; A.l++; } else { A.d++; B.d++; A.pts++; B.pts++; }
+    if (sa > sb) { A.w++; A.pts += (TDC.pw || 2); B.l++; } else if (sb > sa) { B.w++; B.pts += (TDC.pw || 2); A.l++; } else { A.d++; B.d++; A.pts++; B.pts++; }
   }
   for (const r of rows) r.bh = r.opp.reduce((t, o) => t + rows[o].pts, 0);
   return rows.slice().sort((x, y) => (y.pts - x.pts) || (y.bh - x.bh) || ((y.tf - y.ta) - (x.tf - x.ta)) || (y.tf - x.tf) || (y.cas - x.cas) || (x.i - y.i));

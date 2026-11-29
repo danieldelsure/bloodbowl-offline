@@ -122,6 +122,11 @@ Object.assign(ROSTERS, {
     P('Bailarín de guerra', 'woodelf_wardancer', 'Bg', 'blitz', 130, 2, 2, 8, 3, 2, 3, 8, ['Block','Dodge','Leap']),
     P('Receptor elfo silvano', 'woodelf_catcher', 'Rc', 'wing', 90, 2, 2, 8, 2, 2, 3, 8, ['Catch','Dodge','Sprint']),
     P('Lanzador elfo silvano', 'woodelf_thrower', 'Lz', 'back', 85, 2, 1, 7, 3, 2, 2, 8, ['Pass','Safe Pair of Hands']),
-    P('Línea elfo silvano', 'woodelf_lineman', 'Ln', 'line', 65, 16, 5, 7, 3, 2, 3, 8, []) ] }
+    P('Línea elfo silvano', 'woodelf_lineman', 'Ln', 'line', 65, 16, 5, 7, 3, 2, 3, 8, []) ] },
+  slann: { name: 'Slann', prov: true, tier: 3, rrCost: 50, rr: 4, apo: 1, rules: ['Lustrian Superleague'], players: [
+    P('Kroxigor', 'slann_kroxigor', 'Kx', 'big', 140, 1, 1, 6, 5, 5, 6, 10, ['Bone Head','Loner (4+)','Mighty Blow','Prehensile Tail','Thick Skull'], { loner: 4, big: true }),
+    P('Blitzer slann', 'slann_blitzer', 'Bz', 'blitz', 110, 4, 4, 7, 3, 3, 4, 9, ['Diving Tackle','Jump Up','Pogo Stick']),
+    P('Receptor slann', 'slann_catcher', 'Rc', 'wing', 90, 4, 4, 7, 2, 2, 3, 8, ['Diving Catch','Dodge','Pogo Stick','Very Long Legs']),
+    P('Línea slann', 'slann_lineman', 'Ln', 'line', 60, 16, 6, 6, 3, 3, 4, 9, ['Pogo Stick']) ] }
 });
-RACE_ORDER.push('blackorc', 'chaoschosen', 'chaosdwarf', 'chaosrenegade', 'dwarf', 'elvenunion', 'gnome', 'goblin', 'imperial', 'khorne', 'nightgoblin', 'norse', 'nurgle', 'ogre', 'skaven', 'snotling', 'tombkings', 'underworld', 'vampire', 'woodelf');
+RACE_ORDER.push('slann', 'blackorc', 'chaoschosen', 'chaosdwarf', 'chaosrenegade', 'dwarf', 'elvenunion', 'gnome', 'goblin', 'imperial', 'khorne', 'nightgoblin', 'norse', 'nurgle', 'ogre', 'skaven', 'snotling', 'tombkings', 'underworld', 'vampire', 'woodelf');

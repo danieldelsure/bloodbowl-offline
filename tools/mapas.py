@@ -3,7 +3,7 @@ import os, json, re
 R = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rosters.json')))
 RACE = {'Wood Elf': 'woodelf', 'Orc': 'orc', 'Gnome': 'gnome', 'Elven Union': 'elvenunion', 'Dwarf': 'dwarf', 'High Elf': 'highelf',
         'Necromantic Horror': 'necro', 'Dark Elf': 'darkelf', 'Shambling Undead': 'undead', 'Skaven': 'skaven', 'Vampire': 'vampire', 'Lizardmen': 'lizard',
-        'Human': 'human', 'Amazon': 'amazon', 'Halfling': 'halfling', 'Norse': 'norse', 'Nurgle': 'nurgle', 'Chaos Dwarf': 'chaosdwarf', 'Lizardman': 'lizard'}
+        'Human': 'human', 'Amazon': 'amazon', 'Halfling': 'halfling', 'Norse': 'norse', 'Nurgle': 'nurgle', 'Chaos Dwarf': 'chaosdwarf', 'Lizardman': 'lizard', 'Old World Alliance': 'owa', 'Slann': 'slann'}
 SHEET = {  # (raza, puesto BB2020) -> hoja de sprites del juego
  'woodelf': {'Catcher': 'woodelf_catcher', 'Thrower': 'woodelf_thrower', 'Wardancer': 'woodelf_wardancer', 'Wood Elf Lineman': 'woodelf_lineman', 'Treeman': 'woodelf_treeman'},
  'orc': {'Thrower': 'orc_thrower', 'Blitzer': 'orc_blitzer', 'Big Un Blocker': 'orc_bigunblocker', 'Untrained Troll': 'orc_troll', 'Troll': 'orc_troll', 'Goblin': 'orc_goblin', 'Orc Lineman': 'orc_lineman'},
@@ -30,4 +30,17 @@ STAR = {
  'Gloriel Summerbloom': ('star_glorielsummerbloom', 'back'), 'Bomber Dribblesnot': ('star_bomberdribblesnot', 'sub'), 'Nobbla Blackwart': ('star_nobblablackwart', 'sub'),
  'Wilhelm Chaney': ('star_wilhelmthewolfmanchaney', 'blitz'), 'Karla Von Kill': ('star_karlavonkill', 'blitz'), 'Mighty Zug': ('star_mightyzug', 'los'),
  'Glart Smashrip': ('star_glartsmashrip', 'blitz'), 'Fungus The Loon': ('star_fungustheloon', 'sub'), "Bryce 'The Slice' Cambuel": ('star_brycethesliceCambuel'.lower(), 'blitz'),
- 'Varag Ghoul-Chewer': ('star_varagghoulchewer', 'blitz')}
+ 'Varag Ghoul-Chewer': ('star_varagghoulchewer', 'blitz'),
+ 'Grak': ('star_grak', 'los'), 'Crumbleberry': ('star_crumbleberry', 'sub')}
+
+# BB2025 (torneo 2026): nombres de puestos nuevos
+SHEET['owa'] = {'Dwarf Blitzer': 'oldworldalliance_dwarfblitzer', 'Dwarf Lineman': 'oldworldalliance_dwarfblocker', 'Halfling Hopeful': 'oldworldalliance_halflinghopeful', 'Human Blitzer': 'oldworldalliance_humanblitzer',
+ 'Human Catcher': 'oldworldalliance_humancatcher', 'Human Lineman': 'oldworldalliance_humanlineman', 'Human Thrower': 'oldworldalliance_humanthrower', 'Ogre': 'oldworldalliance_ogre', 'Troll Slayer': 'oldworldalliance_dwarftrollslayer'}
+SHEET['slann'] = {'Slann Blitzer': 'slann_blitzer', 'Slann Catcher': 'slann_catcher', 'Slann Lineman': 'slann_lineman', 'Kroxigor': 'slann_kroxigor'}
+SHEET['amazon'] = {'Eagle Warrior': 'amazon_triballinewoman', 'Jaguar Warrior': 'amazon_jaguarwarriorblocker', 'Piranha Warrior': 'amazon_piranhawarriorblitzer', 'Python Warrior': 'amazon_eaglewarriorthrower'}
+SHEET['halfling'] = {'Altern Forest Treeman': 'halfling_treeman', 'Halfling Catcher': 'halfling_halflingcatcher', 'Halfling Hefty': 'halfling_halflinghefty', 'Halfling Hopeful': 'halfling_halflinghopeful'}
+SHEET['highelf'] = {'Dragon Prince': 'highelf_blitzer', 'White Lion': 'highelf_catcher', 'Phoenix Warrior': 'highelf_thrower', 'High Elf Lineman': 'highelf_lineman'}
+SHEET['darkelf'].update({'Dark Elf Assassin': 'darkelf_assassin', 'Dark Elf Blitzer': 'darkelf_blitzer', 'Dark Elf Runner': 'darkelf_runner'})
+SHEET['lizard'].update({'Skink Lineman': 'lizardmen_skinkrunner'})
+SHEET['orc'].update({'Goblin Lineman': 'orc_goblin', 'Orc Blitzer': 'orc_blitzer', 'Orc Thrower': 'orc_thrower'})
+SKFIX['Pogo'] = 'Pogo Stick'

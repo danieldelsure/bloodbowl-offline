@@ -11,6 +11,8 @@ excl = set()
 if '--excluir' in sys.argv: excl = set(x.strip().lower() for x in sys.argv[sys.argv.index('--excluir') + 1].split('|'))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mapas import R
+PW = int(sys.argv[sys.argv.index('--pw') + 1]) if '--pw' in sys.argv else 2   # puntos por victoria
+STAND = sys.argv[sys.argv.index('--standings') + 1] if '--standings' in sys.argv else None   # tabla oficial (orden y puntos reales)
 rd = lambda f: list(csv.reader(io.StringIO(open(f, encoding='utf-8-sig').read()), delimiter=';'))
 dr = lambda f: list(csv.DictReader(io.StringIO(open(f, encoding='utf-8-sig').read()), delimiter=';'))
 
@@ -44,7 +46,7 @@ teams = []; idx = {}
 for key, pr in part.items():
     if key in excl or key not in played: print('excluido:', pr['TeamName']); continue
     t = rosters[key]; h = t['head']; rk = RACE[pr['TeamRace']]
-    tm = dict(name=re.sub(r'^\[[^\]]*\]\s*', '', pr['TeamName']).strip(), race=R[rk]['name'])
+    tm = dict(name=re.sub(r'\s*\[[^\]]*\]\s*$', '', re.sub(r'^\[[^\]]*\]\s*', '', pr['TeamName'])).strip(), race=R[rk]['name'])
     coach = pr['Coach'].strip(); tm['coach'] = coach if len(coach.split()) <= 3 else pr['NafUser'].strip()
     tm['naf'] = pr['NafUser'].strip(); tm['tv'] = round(int(h[3]) / 1000); tm['tier'] = h[10]; tm['rr'] = int(h[5] or 0)
     tm['apo'] = 1 if h[9] == 'True' else 0; tm['cheer'] = int(h[8] or 0); tm['coaches'] = int(h[7] or 0); tm['fans'] = int(h[6] or 0); tm['kegs'] = t['ind'].get('BloodweiserKeg', 0)
@@ -75,11 +77,17 @@ for f in fixtures:
     fx.append([int(f['Round']), a, b, sa, sb, ca, cb])
     for x, y, s1, s2, c1 in ((a, b, sa, sb, ca), (b, a, sb, sa, cb)):
         r = rows[x]; r[5] += s1; r[6] += s2; r[7] += c1
-        if s1 > s2: r[1] += 2; r[2] += 1
+        if s1 > s2: r[1] += PW; r[2] += 1
         elif s1 == s2: r[1] += 1; r[3] += 1
         else: r[4] += 1
 real = sorted(rows.values(), key=lambda r: (-r[1], -(r[5] - r[6]), -r[5], -r[7]))
 real = [r[:7] for r in real]
-data = dict(id=tid, name=name, date=date, poster=poster, rounds=max(f[0] for f in fx), teams=teams, fixtures=fx, real=real)
+if STAND:   # la tabla oficial manda: orden, puntos y V/E/D tal como quedaron en el torneo
+    oficial = []
+    for r in dr(STAND):
+        k = r['TeamName'].strip().lower()
+        if k in idx: oficial.append([idx[k], int(r['Points']), int(r['Wins']), int(r['Draws']), int(r['Losses']), int(r['TdFor']), int(r['TdAgainst'])])
+    if len(oficial) == len(teams): real = oficial
+data = dict(id=tid, name=name, date=date, poster=poster, rounds=max(f[0] for f in fx), pw=PW, teams=teams, fixtures=fx, real=real)
 open(out, 'w', encoding='utf-8').write('const %s=%s;\n' % (const, json.dumps(data, ensure_ascii=False)))
 for k, r in enumerate(real): print(k + 1, teams[r[0]]['name'], r[1:])

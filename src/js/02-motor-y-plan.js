@@ -1152,8 +1152,8 @@ async function throwTeammate(p, m, tx, ty) {
   while (!out) {
     const q = playerAt(x, y);
     if (!q || q === m) break;
-    log(`${nm(m)} cae encima de ${nm(q)}`, 'bad');
-    await knockDown(q); fell = true;
+    log(`${nm(m)} cae encima de ${nm(q)}${q.team !== m.team && has(m, 'Lethal Flight') ? ' (Lethal Flight: +1 a la armadura o a la herida)' : ''}`, 'bad');
+    await knockDown(q, (q.team !== m.team && has(m, 'Lethal Flight')) ? { mb: true } : undefined); fell = true;
     const [dx, dy] = DIRS[d(8) - 1]; fly(dx, dy);
   }
   if (out) {

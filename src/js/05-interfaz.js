@@ -1385,14 +1385,14 @@ if (!HEADLESS) (function () {
   }
   async function start() {
     for (;;) {
-      const sv = load(), svT = sv && (TORNEOS.find(t => t.id === sv.tid) || TDC3);
+      const sv = load(), svT = sv && (TORNEOS.find(t => t.id === sv.tid) || TDC4);
       const ms = loadMatch();
       const btn = [{ label: 'Aprender a jugar Blood Bowl', value: 'learn', primary: !sv && !ms }, { label: 'Torneos de Campeones', value: 'tdcs' }, { label: 'Desafíos', value: 'chal' }, { label: 'Partido rápido', value: 'quick' }];
       btn.push({ label: 'Cargar archivo de guardado', value: 'imp' }); if (sv || ms) btn.push({ label: 'Descargar guardado', value: 'exp' });
       if (!pwa.standalone && (pwa.bip || pwa.ios)) btn.push({ label: 'Instalar app', value: 'inst' });
       if (ms) btn.unshift({ label: `Continuar partida (${ms.desc})`, value: 'cm', primary: true });
       if (sv && sv.round <= svT.rounds) btn.unshift({ label: `Continuar torneo (${svT.name.replace('Torneo de Campeones ', 'TdC ')}, ronda ${sv.round}, ${svT.teams[sv.me].name})`, value: 'cont', primary: true });
-      let c = await ask(`<img class="pst-img" src="${ASSETS.poster2026}" alt="Afiche del Torneo de Campeones, 28 de noviembre de 2026"><div class="pst-side"><div class="pst-k">BB Chile - El desafío</div><p>Juega contra la IA: revive el Torneo de Campeones III (2025) con uno de sus equipos, o juega un partido suelto.</p><div id="modalBtns2"></div></div>`, btn, false, 'poster', () => {
+      let c = await ask(`<img class="pst-img" src="${ASSETS.poster2026}" alt="Afiche del Torneo de Campeones, 28 de noviembre de 2026"><div class="pst-side"><div class="pst-k">BB Chile - El desafío</div><p>Juega contra la IA: revive el Torneo de Campeones 2026 (o los de 2025, 2024 y 2023) con uno de sus equipos, o juega un partido suelto.</p><div id="modalBtns2"></div></div>`, btn, false, 'poster', () => {
       });
       if (c === 'tdcs') { const id = await pickTorneo(); if (!id) continue; c = 'new:' + id; }
       if (c === 'cm') {
