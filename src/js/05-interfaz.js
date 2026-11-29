@@ -171,7 +171,7 @@ if (!HEADLESS) (function () {
       ui.phase = 'idle'; ui.sel = null; ui.limit = null; refresh(); msg('Patada inicial…');
     }
     async confirm(kind, text) {
-      const title = { swoop: 'Swoop', trickster: 'Trickster', apoKO: 'Apotecario', apoCas: 'Apotecario', bribe: 'Soborno', taunt: 'Taunt', highKick: 'Patada alta' }[kind] || 'Decisión';
+      const title = { swoop: 'Swoop', trickster: 'Trickster', apoKO: 'Apotecario', apoCas: 'Apotecario', bribe: 'Soborno', taunt: 'Taunt', highKick: 'Patada alta', carry: "I'll Carry You" }[kind] || 'Decisión';
       return ask(`<h2>${title}</h2><p>${text}</p>`, [{ label: 'Sí', value: true, primary: true }, { label: 'No', value: false }]);
     }
     async chooseKick() {

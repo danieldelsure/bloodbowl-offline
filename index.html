@@ -1167,7 +1167,7 @@ async function rollTest(p, label, need, o) {
 }
 
 /* ---------- lesiones ---------- */
-function removeFromPitch(p, loc) { p.loc = loc; p.x = p.y = -1; p.state = 'standing'; p.distracted = false; if (G.cur === p) G.cur = null; p.used = true; }
+function removeFromPitch(p, loc) { if (p.carrying) { const c = p.carrying; p.carrying = null; (p.carryAdd || []).forEach(k => p.skills.delete(k)); c.loc = 'reserve'; c.x = c.y = -1; } p.loc = loc; p.x = p.y = -1; p.state = 'standing'; p.distracted = false; if (G.cur === p) G.cur = null; p.used = true; }
 const CAS = r => r <= 8 ? 'Malherido' : r <= 10 ? 'Herida seria' : r <= 12 ? 'Lesión grave' : r <= 14 ? 'Lesión permanente' : 'MUERTO';
 async function applyInjury(p, bonus, crowd, by) {
   const a = d6(), b = d6(), r = a + b + (bonus || 0), t = G.teams[p.team];
@@ -1238,6 +1238,7 @@ async function knockDown(p, o) {   // devuelve true si el jugador realmente cae
     if (r === 6) { log(`${nm(p)} se mantiene en pie (Steady Footing, 6)`, 'good'); return false; }
     log(`${nm(p)} intenta mantenerse en pie (Steady Footing): ${r}`, 't' + p.team);
   }
+  if (p.carrying) await carryDrop(p);
   const sx = p.x, sy = p.y, had = G.ball.carrier === p;
   p.state = 'prone'; p.rooted = false;
   if (p.team === G.active && G.phase === 'turn' && !o.noTO) G.turnover = true;
@@ -1330,8 +1331,33 @@ async function pickUp(p) {
 }
 
 /* ---------- activaciones y movimiento ---------- */
+/* I'll Carry You (Grak y Crumbleberry): una vez por mitad, al activarse Grak junto a Crumbleberry puede cargarla; gana Break Tackle y Dodge y al terminar la deja en una casilla libre vecina */
+async function carryOffer(p) {
+  if (!has(p, 'Kick Team-mate') || p.carryHalf === G.half || p.carrying || p.loc !== 'pitch') return;
+  const cr = G.teams[p.team].players.find(q => q !== p && q.loc === 'pitch' && q.state === 'standing' && q.skills.has('Lethal Flight') && cheb(q.x, q.y, p.x, p.y) === 1 && G.ball.carrier !== q);
+  if (!cr) return;
+  if (!await G.teams[p.team].ctrl.confirm('carry', `${nm(p)} puede cargar a ${nm(cr)} (I'll Carry You, una vez por mitad). Gana Break Tackle y Dodge y la deja junto a él al terminar. ¿Cargarla?`, p)) return;
+  p.carryHalf = G.half; p.carrying = cr; p.carryAdd = ['Break Tackle', 'Dodge'].filter(k => !has(p, k));
+  p.carryAdd.forEach(k => p.skills.add(k));
+  cr.loc = 'carried'; cr.x = cr.y = -1;
+  log(`${nm(p)} carga a ${nm(cr)} (I'll Carry You): tiene Break Tackle y Dodge`, 't' + p.team);
+  render(); await sleep(250);
+}
+async function carryDrop(p) {
+  const cr = p.carrying; if (!cr) return;
+  p.carrying = null; (p.carryAdd || []).forEach(k => p.skills.delete(k)); p.carryAdd = [];
+  if (p.loc !== 'pitch') { cr.loc = 'reserve'; cr.x = cr.y = -1; log(`${nm(cr)} vuelve a la reserva`, 't' + p.team); return; }
+  const sq = DIRS.map(([dx, dy]) => [p.x + dx, p.y + dy]).filter(([x, y]) => inPitch(x, y) && !playerAt(x, y) && !(G.ball.x === x && G.ball.y === y && !G.ball.carrier));
+  const any = sq.length ? sq : DIRS.map(([dx, dy]) => [p.x + dx, p.y + dy]).filter(([x, y]) => inPitch(x, y) && !playerAt(x, y));
+  if (!any.length) { cr.loc = 'reserve'; cr.x = cr.y = -1; log(`${nm(cr)} no tiene sitio y vuelve a la reserva`, 't' + p.team); return; }
+  const [x, y] = any[d(any.length) - 1];
+  cr.loc = 'pitch'; cr.x = x; cr.y = y; cr.state = 'standing';
+  log(`${nm(p)} deja a ${nm(cr)} en el campo`, 't' + p.team);
+  if (ballLoose() && G.ball.x === x && G.ball.y === y) await bounceBall(x, y);
+}
 function finish(p) {
   if (!p) return;
+  if (p.carrying) carryDrop(p);
   if (p.stall && G.ball.carrier === p && G.td == null) G.pendingStall = p;
   if (p.bite) { p.bite = false; G.pendingBite = p; }
   p.stall = false; p.used = true; if (G.cur === p) G.cur = null;
@@ -1389,6 +1415,7 @@ async function begin(p, action) {
     const r = d6();
     if (r === 1) { log(`${nm(p)}: Bone Head, saca 1 y se queda distraído`, 'bad'); p.distracted = true; finish(p); render(); return false; }
   }
+  await carryOffer(p);
   if (has(p, 'Really Stupid')) {
     const help = G.teams[p.team].players.some(q => q !== p && hasTZ(q) && !has(q, 'Really Stupid') && cheb(q.x, q.y, p.x, p.y) === 1);
     const r = d6();
@@ -2106,7 +2133,7 @@ async function throwTeammate(p, m, tx, ty) {
     let r = d6(); res = ev(r);
     const need = Math.min(6, Math.max(2, p.pa + mod));
     await fxD6(p, 'Lanzar compañero', need, r, res === 'ok');
-    log(`${nm(p)} lanza a ${nm(m)} (${Math.min(6, Math.max(2, p.pa + mod))}+): saca ${r}, ${txt[res]}`, 't' + p.team);
+    log(`${nm(p)} ${has(p, 'Kick Team-mate') && !has(p, 'Throw Team-mate') ? 'patea' : 'lanza'} a ${nm(m)} (${Math.min(6, Math.max(2, p.pa + mod))}+): saca ${r}, ${txt[res]}`, 't' + p.team);
     if (res !== 'ok' && await teamReroll(p, 'Lanzar compañero')) { r = d6(); res = ev(r); await fxD6(p, 'Lanzar compañero (repite)', need, r, res === 'ok'); log(`Repite y saca ${r}, ${txt[res]}`, 't' + p.team); }
   }
   const kick = has(p, 'Kick Team-mate') && !has(p, 'Throw Team-mate');
@@ -3621,7 +3648,7 @@ if (!HEADLESS) (function () {
       ui.phase = 'idle'; ui.sel = null; ui.limit = null; refresh(); msg('Patada inicial…');
     }
     async confirm(kind, text) {
-      const title = { swoop: 'Swoop', trickster: 'Trickster', apoKO: 'Apotecario', apoCas: 'Apotecario', bribe: 'Soborno', taunt: 'Taunt', highKick: 'Patada alta' }[kind] || 'Decisión';
+      const title = { swoop: 'Swoop', trickster: 'Trickster', apoKO: 'Apotecario', apoCas: 'Apotecario', bribe: 'Soborno', taunt: 'Taunt', highKick: 'Patada alta', carry: "I'll Carry You" }[kind] || 'Decisión';
       return ask(`<h2>${title}</h2><p>${text}</p>`, [{ label: 'Sí', value: true, primary: true }, { label: 'No', value: false }]);
     }
     async chooseKick() {
@@ -5445,7 +5472,7 @@ if (!HEADLESS) (function () {
     d.children[2].onclick = () => d.remove();
     document.body.appendChild(d);
   }
-  const BUILD_ID = '0a0abc49b9';
+  const BUILD_ID = 'ad19e73ab6';
   async function checkUpdate() {   // compara esta versión con la publicada (version.json, siempre desde la red)
     try { const r = await fetch('version.json?chk=' + Date.now(), { cache: 'no-store' }); if (r.ok && (await r.json()).id !== BUILD_ID) offerUpdate(); } catch (e) { }
   }
