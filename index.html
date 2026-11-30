@@ -3363,6 +3363,16 @@ class AI2 extends AI {
 }
 AI2.v = 0; AI2.f = { freeC: 1, freeC2: 1, guard: 0, freeMin: 0.3, cblk: 1, pBadK: 0.12, blkMin: 1.10, pBadC: 0.31, pBadO: 0.14, passP: 0.53, thrFree: 0.97, thrMarked: 0.62, pcost: 2.38, press: 1, wait: 0.18, advW: 1.70, expW: 0.72, foul: 1, foulMin: 0.54, def: 1, kick: 0, adv: 1, dodge: 1, free: 2, rush: 1, thr: 1, runner: 1, pass: 1 };
 class AI2b extends AI2 {}
+/* IA intermedia: bloquea con 3 dados y hace Blitz la mitad de los turnos, pero sin pases, patadas ni trucos (para las lecciones de nivel intermedio) */
+class AIMid extends AI2 {
+  async playTurn() {
+    await this.pause();
+    if (await this.tryScore(0.99)) return;
+    await this.doBlocks(3); if (this.over()) return;
+    if (d6() <= 3) { await this.doBlitz(); if (this.over()) return; }
+    await this.position();
+  }
+}
 /* IA suave para las lecciones de principiante: solo bloquea con ventaja clara, hace Blitz a veces y no pasa, patea ni usa trucos */
 class AIEasy extends AI2 {
   async playTurn() {
@@ -3490,7 +3500,7 @@ async function bench(n, MkA, MkB, planA, planB) {
   }
   return r;
 }
-if (HEADLESS) globalThis.__BB = { DESAFIOS, playTurn, allPlayers, throwTeammate, throwBomb, ballAndChain, RACE_ORDER, ROSTERS, PRESETS, FORMS, AI, AI2, AI2b, AIEasy, snapG, restoreG, runMatch, setSnapHook: f => { snapHook = f; }, newGame, bench, tAuto, tStandings, get TDC() { return TDC; }, TORNEOS, useT, simulate, checkInvariants, getG: () => G, setHook: f => { render = f; } };
+if (HEADLESS) globalThis.__BB = { DESAFIOS, playTurn, allPlayers, throwTeammate, throwBomb, ballAndChain, RACE_ORDER, ROSTERS, PRESETS, FORMS, AI, AI2, AI2b, AIEasy, AIMid, snapG, restoreG, runMatch, setSnapHook: f => { snapHook = f; }, newGame, bench, tAuto, tStandings, get TDC() { return TDC; }, TORNEOS, useT, simulate, checkInvariants, getG: () => G, setHook: f => { render = f; } };
 
 /* =====================================================================
    Interfaz
@@ -5306,6 +5316,18 @@ if (!HEADLESS) (function () {
       afterAI(o, r) { if (G.td === 1) return ['fail', (o.nuffle ? '<b>Un bloqueo falló y tu turno se acabó antes de tiempo.</b> ' : '') + '<b>Podemos hacer todo lo posible, pero Nuffle puede tener otros planes.</b> Blood Bowl es un juego de suerte y probabilidades: a veces la defensa bien armada igual pierde. Reintenta para otra tirada.']; return 'won'; },
       done: 'En el último turno no se puede detener todo: se libera a los jugadores, se tumba a un receptor y se marca al otro entre varios. Cada marcador le resta 1 al que recibe. Y si un dado falla, se aprende lo más importante: es un juego de probabilidades.' },
     { title: 'Fases del partido', info: INFO_FASES, intro: 'El orden de un partido de Blood Bowl, <b>de la previa al postpartido</b>: qué se hace primero, qué va después. Toca cada fase.', steps: [], setup() {}, done: '' },
+    { title: 'Anotar en cinco turnos', turns: 5, rr: 2, ai: 'mid',
+      intro: 'Una mini entrada completa: tienes <b>5 turnos</b> para <b>anotar un touchdown</b> contra una defensa de 7 orcos que juega entre tus turnos. La IA es un poco más agresiva que en la lección anterior: bloquea con ventaja y hace Blitz al portador si puede. Avanza con escoltas, abre el camino con bloqueos y no regales el balón. Si te lo quitan, puedes recuperarlo mientras queden turnos.',
+      setup(o) { o.C = TP(0, 'human_blitzer', 4, 7); giveBall(o.C); [[3, 6], [3, 8], [5, 5], [5, 9]].forEach(([x, y]) => TP(0, 'human_lineman', x, y)); TP(0, 'human_catcher', 6, 3); TP(0, 'human_catcher', 6, 11); TPx(0, 2, 7); [[11, 4], [11, 7], [11, 10], [15, 5], [15, 9], [18, 7], [21, 6]].forEach(([x, y]) => TPx(1, x, y)); },
+      hl: () => Array.from({ length: 15 }, (_, y) => [25, y]),
+      turnText: (o, r) => ['Arma el avance: mueve a tus compañeros hacia delante y deja al portador detrás de ellos. En los primeros turnos no hace falta arriesgar nada.', 'Los orcos ya se acercan. Bloquea a los que amenacen al portador y mantén escoltas pegados a él.', 'A mitad de camino: busca un hueco por una banda y bloquea a los que cierran el paso.', 'Quedan dos turnos. Si el camino está abierto, acelera y esprinta.', 'Último turno: si puedes llegar al fondo, ¡hazlo! Aprovecha esprintar y los rerolls.'][r - 1],
+      afterHuman(o, r) {
+        if (G.td === 0) return 'won';
+        if (r === 5) return ['fail', '<b class="ct-bad">No alcanzaste a anotar en 5 turnos.</b> Avanza más rápido en los primeros turnos y abre camino por una banda. Reintenta.'];
+        return null;
+      },
+      afterAI(o, r) { return G.td === 1 ? ['fail', '<b class="ct-bad">Los orcos anotaron.</b> No dejes el balón suelto: protege al portador. Reintenta.'] : null; },
+      done: 'Una entrada se gana con paciencia: escoltas alrededor del portador, bloqueos para abrir el camino y esprint solo cuando el riesgo lo vale.' },
     { title: 'La línea de scrimmage', info: INFO_LOS, intro: 'La <b>línea de scrimmage</b> es la fila pegada al centro. Quien patea debe poner al menos 3 jugadores ahí, y se nombran por su separación: <b>101</b> (pegados), <b>202</b> y <b>303</b> (lo más abiertos posible). Aquí ves cómo se arma tu ataque contra cada una, <b>en la cancha</b>: toca una para verla.', steps: [], setup() {}, done: '' },
     { title: 'Formaciones de ataque', info: INFO_ATT, intro: 'Una formación es cómo ubicas a tus 11 jugadores antes de la patada. Aquí tienes las de ataque que ofrece el juego, <b>armadas en la cancha</b>: toca una para verla. Cuando <b>recibes</b>, la formación decide si podrás armar un cage, pasar o pegar. ' + FORM_RULES, steps: [], setup() {}, done: '' },
     { title: 'Maniobras de ataque', info: INFO_MAN, intro: 'Una <b>maniobra</b> es el plan con el que tu equipo avanza contra una línea defensiva. Aquí tienes tres, de menos a más difícil: <b>Novato</b> (el pack contra la banda, lo que no hay que hacer), <b>Intermedio</b> (superioridad numérica en un punto) y <b>Veterano</b> (desgastar una defensa en columnas). Cada una se ve <b>armada en la cancha</b>, al inicio y unos turnos después: toca una para verla.', steps: [], setup() {}, done: '' },
@@ -5440,7 +5462,7 @@ if (!HEADLESS) (function () {
   function tutSetup() {
     const L = tut.L; tut.tries = (tut.tries || 0) + 1;
     newGame(L.races ? L.races[0] : 'human', L.races ? L.races[1] : 'orc');
-    G.teams[0].ctrl = new Human(0); G.teams[1].ctrl = L.easy ? new AIEasy(1) : new AI2(1);
+    G.teams[0].ctrl = new Human(0); G.teams[1].ctrl = L.ai === 'mid' ? new AIMid(1) : L.easy ? new AIEasy(1) : new AI2(1);
     G.teams.forEach(t => { t.rerolls = L.rr || 0; t.rrMax = L.rr || 0; t.ff = 3; });
     G.phase = 'turn'; G.active = 0; G.turn = [1, 0]; G.half = 1; G.halfStart = false; G.first = 0; G.kicker = 1;
     tut.o = { seen: new Set() }; L.setup(tut.o);
@@ -5468,7 +5490,7 @@ if (!HEADLESS) (function () {
   const SEC_DEF = [
     { name: 'El partido paso a paso', sub: 'De la previa al postpartido, para jugar en mesa', t: ['Fases del partido'] },
     { name: 'Básico', sub: 'Mover, bloquear, asistir y el primer Blitz', t: ['Moverte y esprintar', 'Recoger el balón y anotar', 'El bloqueo', 'Asistencias', 'Los dados de bloqueo', 'Blitz', 'Avanzar con el balón'] },
-    { name: 'Intermedio', sub: 'Esquivar, pasar, surf y formaciones', t: ['Esquivar (dodge)', 'Skills clave', 'Elegir el bloqueo seguro', 'Seguir o no seguir', 'Pase', 'Surf: al público', 'Liberar al portador con un Blitz', 'La línea de scrimmage', 'Formaciones de ataque', 'Maniobras de ataque', 'Principios de defensa', 'Formaciones de defensa'] },
+    { name: 'Intermedio', sub: 'Esquivar, pasar, surf y formaciones', t: ['Esquivar (dodge)', 'Skills clave', 'Elegir el bloqueo seguro', 'Seguir o no seguir', 'Pase', 'Surf: al público', 'Liberar al portador con un Blitz', 'La línea de scrimmage', 'Formaciones de ataque', 'Maniobras de ataque', 'Principios de defensa', 'Formaciones de defensa', 'Anotar en cinco turnos'] },
     { name: 'Avanzado', sub: 'Cadenas, surf de equipo, pases y defensa', t: ['Surf con dos jugadores', 'Empujón en cadena (chain push)', 'Empujón en cadena y surf', 'Liberar al receptor y pasar', 'Avanzar con caja (cage)', 'Cage: abrir hueco y rellenar', 'Cage: flanco atacado', 'Defender con pantalla (screen)', 'Último turno: dos amenazas', 'Finta larga'] }
   ];
   const CHAL_SOON = false; /* desafíos visibles pero aún no jugables: poner en false para abrirlos */
@@ -5567,7 +5589,7 @@ if (!HEADLESS) (function () {
     d.children[2].onclick = () => d.remove();
     document.body.appendChild(d);
   }
-  const BUILD_ID = 'eeeb55d605';
+  const BUILD_ID = '77632bf83a';
   async function checkUpdate() {   // compara esta versión con la publicada (version.json, siempre desde la red)
     try { const r = await fetch('version.json?chk=' + Date.now(), { cache: 'no-store' }); if (r.ok && (await r.json()).id !== BUILD_ID) offerUpdate(); } catch (e) { }
   }

@@ -952,6 +952,16 @@ class AI2 extends AI {
 }
 AI2.v = 0; AI2.f = { freeC: 1, freeC2: 1, guard: 0, freeMin: 0.3, cblk: 1, pBadK: 0.12, blkMin: 1.10, pBadC: 0.31, pBadO: 0.14, passP: 0.53, thrFree: 0.97, thrMarked: 0.62, pcost: 2.38, press: 1, wait: 0.18, advW: 1.70, expW: 0.72, foul: 1, foulMin: 0.54, def: 1, kick: 0, adv: 1, dodge: 1, free: 2, rush: 1, thr: 1, runner: 1, pass: 1 };
 class AI2b extends AI2 {}
+/* IA intermedia: bloquea con 3 dados y hace Blitz la mitad de los turnos, pero sin pases, patadas ni trucos (para las lecciones de nivel intermedio) */
+class AIMid extends AI2 {
+  async playTurn() {
+    await this.pause();
+    if (await this.tryScore(0.99)) return;
+    await this.doBlocks(3); if (this.over()) return;
+    if (d6() <= 3) { await this.doBlitz(); if (this.over()) return; }
+    await this.position();
+  }
+}
 /* IA suave para las lecciones de principiante: solo bloquea con ventaja clara, hace Blitz a veces y no pasa, patea ni usa trucos */
 class AIEasy extends AI2 {
   async playTurn() {
