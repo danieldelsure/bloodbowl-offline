@@ -278,6 +278,19 @@
       steps: [
         { t: 'Selecciona a tu Blitzer y aprieta el botón <b>Blitz</b> de abajo. Haz clic en el orco para marcarlo y luego en la casilla dorada, justo delante de él: se mueve y bloquea. <b>Después del golpe</b>, si lo empujas, el juego te pregunta si quieres <b>seguirlo</b> (ocupar su casilla): decides tú. Seguir te acerca y puede darte otro golpe, pero te deja más expuesto. (El Blitzer tiene <i>Block</i>: "Ambos caen" no lo tumba a él.)', hl: o => (ui.blitzTarget === o.E ? [[o.E.x - 1, o.E.y]] : [[o.A.x, o.A.y]]), ok: () => G.blitzUsed }],
       done: 'Solo se permite un Blitz por turno, así que úsalo donde más duela: sobre el portador rival o para abrir paso.' },
+    { title: 'Avanzar con el balón', turns: 2, rr: 1, easy: true,
+      intro: 'Ahora juegas <b>dos turnos seguidos</b> con el balón. Tu objetivo: <b>avanzar sin que te lo quiten</b>. Los orcos juegan entre tus turnos, pero más suaves que en un partido normal. Para pasar: al terminar el turno 2, tu portador debe tener el balón y estar en la <b>columna dorada o más adelante</b>. Si anotas antes, mejor.',
+      setup(o) { o.goal = 15; o.C = TP(0, 'human_blitzer', 5, 7); giveBall(o.C); [[4, 6], [4, 8], [6, 5], [6, 9]].forEach(([x, y]) => TP(0, 'human_lineman', x, y)); TPx(0, 3, 7); TPx(0, 7, 7); TPx(1, 12, 5); TPx(1, 12, 9); TPx(1, 14, 7); TPx(1, 17, 6); },
+      hl: o => Array.from({ length: 15 }, (_, y) => [o.goal, y]),
+      turnText: (o, r) => r === 1 ? 'Avanza con el portador sin dejarlo solo: mueve primero a tus compañeros hacia delante y deja al portador cerca de ellos. No hace falta esprintar. Si un orco se acerca, bloquéalo o ponte entre él y el balón. Al terminar, aprieta <b>Terminar turno</b>.' : 'Sigue avanzando: tienes que llegar a la columna dorada con el balón. Si el camino queda libre, puedes seguir hasta anotar.',
+      afterHuman(o, r) {
+        const c = G.ball.carrier; if (G.td === 0) return 'won';
+        if (!c || c.team !== 0) return ['fail', '<b class="ct-bad">Perdiste el balón.</b> Un portador solo es una presa fácil: mantén a tus compañeros pegados y evita dejarlo al alcance de los orcos. Reintenta.'];
+        if (r === 2 && c.x < o.goal) return ['fail', '<b class="ct-bad">No avanzaste lo suficiente.</b> En dos turnos hay que llegar a la columna dorada. Mueve más al portador (puedes esprintar si no tienes orcos cerca) y reintenta.'];
+        return r === 2 ? 'won' : null;
+      },
+      afterAI(o, r) { const c = G.ball.carrier; if (!c || c.team !== 0) return ['fail', '<b class="ct-bad">Los orcos te quitaron el balón.</b> Deja siempre compañeros alrededor del portador y reintenta.']; return null; },
+      done: 'Avanzar con el balón es ir de a poco: el portador siempre con compañeros cerca, y bloquear a los rivales que se acercan antes de que lleguen a él.' },
     { title: 'Liberar al portador con un Blitz', rr: 1,
       intro: 'Tu Receptor tiene el balón a 2 casillas del fondo, pero un orco lo <b>marca</b>: si se mueve, tiene que esquivar y puede fallar. Mejor <b>liberarlo</b> con un Blitz. El truco es empujar al orco <b>lejos del portador</b>: golpéalo desde el lado donde está tu portador, así el empujón lo aleja. Tu compañero de abajo tapa la casilla que lo dejaría pegado y además te da una asistencia.',
       setup(o) { o.C = TP(0, 'human_catcher', 23, 7); giveBall(o.C); o.H = TP(0, 'human_lineman', 24, 8); o.B = TP(0, 'human_blitzer', 18, 5); o.E = TP(1, 'orc_lineman', 24, 7); },
@@ -531,7 +544,7 @@
   function tutSetup() {
     const L = tut.L; tut.tries = (tut.tries || 0) + 1;
     newGame(L.races ? L.races[0] : 'human', L.races ? L.races[1] : 'orc');
-    G.teams[0].ctrl = new Human(0); G.teams[1].ctrl = new AI2(1);
+    G.teams[0].ctrl = new Human(0); G.teams[1].ctrl = L.easy ? new AIEasy(1) : new AI2(1);
     G.teams.forEach(t => { t.rerolls = L.rr || 0; t.rrMax = L.rr || 0; t.ff = 3; });
     G.phase = 'turn'; G.active = 0; G.turn = [1, 0]; G.half = 1; G.halfStart = false; G.first = 0; G.kicker = 1;
     tut.o = { seen: new Set() }; L.setup(tut.o);
@@ -558,7 +571,7 @@
   /* secciones del menú del tutorial (por título de lección) */
   const SEC_DEF = [
     { name: 'El partido paso a paso', sub: 'De la previa al postpartido, para jugar en mesa', t: ['Fases del partido'] },
-    { name: 'Básico', sub: 'Mover, bloquear, asistir y el primer Blitz', t: ['Moverte y esprintar', 'Recoger el balón y anotar', 'El bloqueo', 'Asistencias', 'Los dados de bloqueo', 'Blitz'] },
+    { name: 'Básico', sub: 'Mover, bloquear, asistir y el primer Blitz', t: ['Moverte y esprintar', 'Recoger el balón y anotar', 'El bloqueo', 'Asistencias', 'Los dados de bloqueo', 'Blitz', 'Avanzar con el balón'] },
     { name: 'Intermedio', sub: 'Esquivar, pasar, surf y formaciones', t: ['Esquivar (dodge)', 'Skills clave', 'Elegir el bloqueo seguro', 'Seguir o no seguir', 'Pase', 'Surf: al público', 'Liberar al portador con un Blitz', 'La línea de scrimmage', 'Formaciones de ataque', 'Maniobras de ataque', 'Principios de defensa', 'Formaciones de defensa'] },
     { name: 'Avanzado', sub: 'Cadenas, surf de equipo, pases y defensa', t: ['Surf con dos jugadores', 'Empujón en cadena (chain push)', 'Empujón en cadena y surf', 'Liberar al receptor y pasar', 'Avanzar con caja (cage)', 'Cage: abrir hueco y rellenar', 'Cage: flanco atacado', 'Defender con pantalla (screen)', 'Último turno: dos amenazas', 'Finta larga'] }
   ];
