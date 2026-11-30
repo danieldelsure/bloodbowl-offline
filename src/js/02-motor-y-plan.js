@@ -87,7 +87,7 @@ const KICKEV = {
 let G = null;
 let render = () => {};
 let flash = () => {};
-let fxRoll = async () => {}, fxPick = async () => {}, fxBanner = async () => {}, fxD6 = async () => {};
+let fxRoll = async () => {}, fxPick = async () => {}, fxBanner = async () => {}, fxD6 = async () => {}, fxDice = async () => {};
 let onLog = () => {};
 
 function log(text, cls) { G.log.push(text); if (!SIM) onLog(text, cls); }
@@ -335,8 +335,9 @@ async function ballArrives(x, y, o) {
   }
 }
 async function bounceBall(x, y) {
-  const [dx, dy] = DIRS[d(8) - 1];
+  const di = d(8), [dx, dy] = DIRS[di - 1];
   log('El balón rebota');
+  await fxDice(x, y, [{ k: 'd8', v: di }], 'El balón rebota', [x + dx, y + dy]);
   await ballArrives(x + dx, y + dy, { mod: -1, last: [x, y] });
 }
 async function throwIn(lx, ly, ox, oy) {
@@ -945,10 +946,14 @@ async function pass(p, tx, ty, o) {
   if (res === 'fumble') await bounceBall(p.x, p.y);
   else {
     let lx = tx, ly = ty, out = null;
-    if (res === 'bad') for (let i = 0; i < 3; i++) {
-      const [dx, dy] = DIRS[d(8) - 1];
-      if (!inPitch(lx + dx, ly + dy)) { out = [lx + dx, ly + dy]; break; }
-      lx += dx; ly += dy;
+    if (res === 'bad') {
+      const ds = [];
+      for (let i = 0; i < 3; i++) {
+        const di = d(8), [dx, dy] = DIRS[di - 1]; ds.push({ k: 'd8', v: di });
+        if (!inPitch(lx + dx, ly + dy)) { out = [lx + dx, ly + dy]; break; }
+        lx += dx; ly += dy;
+      }
+      await fxDice(tx, ty, ds, 'Pase impreciso: el balón se desvía', out || [lx, ly]);
     }
     const ic = o.hm ? null : bestInterceptor(p, lx, ly, has(p, 'Cloud Burster'));
     let caught = false;
@@ -1242,7 +1247,8 @@ async function charge(kicker, n) {
   render();
 }
 async function kickoffEvent(kicker, land) {
-  const recv = 1 - kicker, K = G.teams[kicker], R = G.teams[recv], ev = d6() + d6();
+  const recv = 1 - kicker, K = G.teams[kicker], R = G.teams[recv], e1 = d6(), e2 = d6(), ev = e1 + e2;
+  await fxDice(Math.floor(W / 2), Math.floor(H / 2), [{ k: 'd6', v: e1 }, { k: 'd6', v: e2 }], `Evento de patada · ${ev}`);
   await fxBanner('kick', null, { ev, title: KICKEV[ev][0], text: KICKEV[ev][1] });
   const duel = (fa, fb, label) => { const a = d6() + fa, b = d6() + fb; log(`${label}: ${K.name} ${a}, ${R.name} ${b}`); return [a, b]; };
   const head = t => log(`Evento de patada (${ev}): ${t}`, 'hd');
@@ -1295,9 +1301,10 @@ async function kickoff(kicker) {
   const recv = 1 - kicker;
   G.phase = 'kickoff'; G.active = -1; render();
   const [tx, ty] = await G.teams[kicker].ctrl.chooseKick();
-  const dist = d6(), [dx, dy] = DIRS[d(8) - 1];
+  const dist = d6(), di = d(8), [dx, dy] = DIRS[di - 1];
   log(`${G.teams[kicker].name} patea. El balón se desvía ${dist} casilla${dist > 1 ? 's' : ''}`, 'hd');
   const land = [tx + dx * dist, ty + dy * dist];
+  await fxDice(tx, ty, [{ k: 'd8', v: di }, { k: 'd6', v: dist }], `Patada: se desvía ${dist} casilla${dist > 1 ? 's' : ''}`, land);
   G.ballAir = land; render(); await sleep(500);
   if (inPitch(land[0], land[1]) && inHalf(land[0], recv)) {
     for (const q of openPlayers(recv)) {
