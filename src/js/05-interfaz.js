@@ -4,6 +4,10 @@
 if (!HEADLESS) (function () {
   const $ = id => document.getElementById(id);
   const cv = $('board'), ctx = cv.getContext('2d');
+  /* cancha vertical: la lógica sigue en (x, y); solo se gira al dibujar y al leer el clic */
+  let VERT = false; try { VERT = localStorage.getItem('bbVert') === '1'; } catch (e) {}
+  const cellPx = (x, y) => VERT ? [y * S, (W - 1 - x) * S] : [x * S, y * S];   /* esquina superior izquierda de la casilla en pantalla */
+  const bw = () => (VERT ? H : W) * S, bh_ = () => (VERT ? W : H) * S;
   const HT = 0;
   let S = 30;
   const ui = { limit: null, sel: null, mode: 'move', moves: new Map(), busy: false, phase: 'idle', pick: null, turnRes: null, setupRes: null, hover: null, hl: null };
@@ -30,8 +34,8 @@ if (!HEADLESS) (function () {
   /* ----- animación de dados sobre la cancha ----- */
   const FXF = ['skull', 'both', 'push', 'stumble', 'pow'];
   function cellBox(x, y) {
-    const cv = $('board'), wr = $('boardWrap').getBoundingClientRect(), r = cv.getBoundingClientRect(), k = r.width / (W * S);
-    return { cx: r.left - wr.left + (x + .5) * S * k, cy: r.top - wr.top + (y + .5) * S * k, sz: S * k, l: r.left - wr.left, w: r.width };
+    const cv = $('board'), wr = $('boardWrap').getBoundingClientRect(), r = cv.getBoundingClientRect(), k = r.width / bw(), q = cellPx(x, y);
+    return { cx: r.left - wr.left + (q[0] + .5 * S) * k, cy: r.top - wr.top + (q[1] + .5 * S) * k, sz: S * k, l: r.left - wr.left, w: r.width };
   }
   const fxWait = ms => new Promise(r => setTimeout(r, ms));
   fxRoll = async (att, def, dice, attChooses = true) => {
@@ -65,7 +69,7 @@ if (!HEADLESS) (function () {
     if (SIM || reviewing || !p || p.loc !== 'pitch') return;
     const rs = Array.isArray(r) ? r : [r], n = rs.length;
     const box = $('dfx'); box.innerHTML = ''; box.hidden = false;
-    const c = cellBox(p.x, p.y), ds = Math.max(46, Math.min(66, c.sz * 1.15)), gap = 8, tw = n * ds + (n - 1) * gap, above = p.y >= 3, ty = above ? c.cy - c.sz * 1.15 : c.cy + c.sz * 1.15;
+    const c = cellBox(p.x, p.y), ds = Math.max(46, Math.min(66, c.sz * 1.15)), gap = 8, tw = n * ds + (n - 1) * gap, above = (VERT ? W - 1 - p.x : p.y) >= 3, ty = above ? c.cy - c.sz * 1.15 : c.cy + c.sz * 1.15;
     const tx = Math.max(c.l + tw / 2 + 4, Math.min(c.l + c.w - tw / 2 - 4, c.cx));
     const els = [], ims = [], anims = [];
     rs.forEach((v, i) => {
@@ -93,7 +97,7 @@ if (!HEADLESS) (function () {
     const wr = $('boardWrap').getBoundingClientRect(), fr = $('bframe').getBoundingClientRect();
     const vl = fr.left - wr.left, vr = fr.right - wr.left, vt = fr.top - wr.top, vb = fr.bottom - wr.top;
     const c = cellBox(L.x, L.y), tw = L.n * L.ds + (L.n - 1) * L.gap, bar = box.querySelector('.dfxbar'), lab = (typeof tut !== 'undefined' && tut.on && L.n > 1) ? 26 : 0, bh = bar ? bar.offsetHeight + 8 + lab : 0;
-    const above = L.y >= 2;
+    const above = (VERT ? W - 1 - L.x : L.y) >= 2;
     const tx = Math.max(vl + tw / 2 + 4, Math.min(vr - tw / 2 - 4, c.cx));
     let ty = above ? c.cy - c.sz * 1.2 : c.cy + c.sz * 1.2;
     const top = Math.max(vt + 4 + (above ? bh : 0), Math.min(vb - L.ds - 4 - (above ? 0 : bh), ty - L.ds / 2));
@@ -336,18 +340,19 @@ if (!HEADLESS) (function () {
     }, { passive: false });
     bf.addEventListener('touchend', e => { if (e.touches.length < 2) pin = null; }, { passive: true });
   })();
+  let DPR = 1;
   function resize() {
     applyMob();
     const mob = document.body.classList.contains('mob');
     const w = mob ? $('boardWrap').clientWidth - $('bottom').offsetWidth - 34 : $('boardWrap').clientWidth - 44;
     const hAvail = mob ? window.innerHeight - $('boardWrap').getBoundingClientRect().top - $('msg').offsetHeight - 28 : window.innerHeight - $('boardWrap').getBoundingClientRect().top - $('msg').offsetHeight - 262;
-    const S0 = Math.max(mob ? 12 : 16, Math.floor(Math.min(w / W, hAvail / H)));
+    const S0 = Math.max(mob ? 12 : 16, Math.floor(Math.min(w / (VERT ? H : W), hAvail / (VERT ? W : H))));
     const bf = $('bframe');
     if (mob) { S = Math.round(S0 * zoom); bf.style.maxWidth = (w + 10) + 'px'; bf.style.maxHeight = (hAvail + 10) + 'px'; }
     else { S = S0; zoom = 1; bf.style.maxWidth = bf.style.maxHeight = ''; }
-    const dpr = Math.min(window.devicePixelRatio || 1, 4096 / (W * S));
-    cv.width = Math.round(W * S * dpr); cv.height = Math.round(H * S * dpr); cv.style.width = W * S + 'px'; cv.style.height = H * S + 'px';
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); draw();
+    const dpr = Math.min(window.devicePixelRatio || 1, 4096 / Math.max(bw(), bh_()));
+    cv.width = Math.round(bw() * dpr); cv.height = Math.round(bh_() * dpr); cv.style.width = bw() + 'px'; cv.style.height = bh_() + 'px';
+    DPR = dpr; draw();
   }
   function spriteTo(c, p, size) {
     const sh = IMG[p.sheet], g = c.getContext('2d');
@@ -356,8 +361,11 @@ if (!HEADLESS) (function () {
     const cw = sh.width / 4, rows = Math.max(1, Math.round(sh.height / cw)), dw = size;
     g.drawImage(sh, (p.team === 0 ? 2 : 0) * cw, (p.variant % rows) * cw, cw, cw, (size - dw) / 2, (size - dw) / 2, dw, dw);
   }
+  /* dibuja algo derecho (sprites, textos) aunque la cancha esté girada */
+  function upright(cx, cy, fn) { if (!VERT) return fn(); ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI / 2); ctx.translate(-cx, -cy); fn(); ctx.restore(); }
   function draw() {
     if (!G) return;
+    if (VERT) ctx.setTransform(0, -DPR, DPR, 0, 0, W * S * DPR); else ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.imageSmoothingEnabled = true;
     const pimg = (G.weather !== 'nice' && IMG['pitch_' + G.weather] && IMG['pitch_' + G.weather].ok) ? IMG['pitch_' + G.weather] : IMG.pitch;   /* la cancha cambia con el clima, como en FFB */
     if (pimg.ok) ctx.drawImage(pimg, 1, 1, 780, 450, 0, 0, W * S, H * S);
@@ -379,7 +387,7 @@ if (!HEADLESS) (function () {
         if (n.lab && n.lab.length) {
           const two = n.lab.length > 1, fs = Math.round(S * (two ? 0.3 : 0.4));
           ctx.font = `800 ${fs}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = '#000c'; ctx.fillStyle = '#fff';
-          n.lab.slice(0, 3).forEach((t, k, a) => { const yy = n.y * S + S / 2 + (k - (a.length - 1) / 2) * fs * 0.95; ctx.strokeText(t, n.x * S + S / 2, yy); ctx.fillText(t, n.x * S + S / 2, yy); });
+          upright(n.x * S + S / 2, n.y * S + S / 2, () => n.lab.slice(0, 3).forEach((t, k, a) => { const yy = n.y * S + S / 2 + (k - (a.length - 1) / 2) * fs * 0.95; ctx.strokeText(t, n.x * S + S / 2, yy); ctx.fillText(t, n.x * S + S / 2, yy); }));
         }
       }
     }
@@ -391,13 +399,14 @@ if (!HEADLESS) (function () {
       if (n) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ui.sel.x * S + S / 2, ui.sel.y * S + S / 2); for (const [x, y] of pathOf(n)) ctx.lineTo(x * S + S / 2, y * S + S / 2); ctx.stroke(); }
     }
     for (const p of pitchPlayers()) drawPlayer(p);
-    if (ballLoose()) { ctx.imageSmoothingEnabled = false; ctx.drawImage(IMG.ball, G.ball.x * S, G.ball.y * S, S, S); }
+    if (ballLoose()) { ctx.imageSmoothingEnabled = false; upright((G.ball.x + .5) * S, (G.ball.y + .5) * S, () => ctx.drawImage(IMG.ball, G.ball.x * S, G.ball.y * S, S, S)); }
     if (G.ballAir && inPitch(G.ballAir[0], G.ballAir[1])) { const [ax, ay] = G.ballAir; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.strokeRect(ax * S + 2, ay * S + 2, S - 4, S - 4); ctx.setLineDash([]); ctx.globalAlpha = 0.7; ctx.drawImage(IMG.ball, ax * S, ay * S - S * 0.3, S, S); ctx.globalAlpha = 1; }
   }
   function drawPlayer(p) {
     const x0 = p.x * S, y0 = p.y * S, sh = IMG[p.sheet], down = p.state !== 'standing';
     const usedNow = G.phase === 'turn' && G.active === p.team && p.used;
     ctx.imageSmoothingEnabled = false;
+    upright(x0 + S / 2, y0 + S / 2, () => {
     if (ui.sel === p) { ctx.fillStyle = '#f2b63255'; ctx.fillRect(x0 + 1, y0 + 1, S - 2, S - 2); ctx.strokeStyle = '#f2b632'; ctx.lineWidth = 2; ctx.strokeRect(x0 + 1, y0 + 1, S - 2, S - 2); }
     if (sh.ok) {
       const cw = sh.width / 4, rows = Math.max(1, Math.round(sh.height / cw)), row = p.variant % rows;
@@ -411,6 +420,7 @@ if (!HEADLESS) (function () {
     if (p.state === 'stunned') ctx.drawImage(IMG.stunned, x0, y0, S, S);
     if (p.distracted) ctx.drawImage(IMG.confused, x0, y0, S, S);
     if (G.ball.carrier === p) ctx.drawImage(IMG.hold, x0, y0, S, S);
+    });
   }
 
   /* ----- paneles ----- */
@@ -817,13 +827,14 @@ if (!HEADLESS) (function () {
     for (const [label, fn, cls] of items) { const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.onclick = ev => { ev.stopPropagation(); hideCtx(); fn(); }; el.appendChild(b); }
     el.hidden = false;
     const w = el.offsetWidth, h = el.offsetHeight;
-    let left = r.left + (x + 1) * S + 4, top = r.top + y * S;
-    if (left + w > window.innerWidth - 8) left = r.left + x * S - w - 4;
+    const q = cellPx(x, y);
+    let left = r.left + q[0] + S + 4, top = r.top + q[1];
+    if (left + w > window.innerWidth - 8) left = r.left + q[0] - w - 4;
     if (top + h > window.innerHeight - 8) top = window.innerHeight - h - 8;
     el.style.left = left + 'px'; el.style.top = top + 'px';
   }
   document.addEventListener('mousedown', ev => { if (!$('ctx').hidden && !$('ctx').contains(ev.target)) hideCtx(); });
-  function sqOf(ev) { const r = cv.getBoundingClientRect(); return [Math.floor((ev.clientX - r.left) / S), Math.floor((ev.clientY - r.top) / S)]; }
+  function sqOf(ev) { const r = cv.getBoundingClientRect(), a = Math.floor((ev.clientX - r.left) / S), b = Math.floor((ev.clientY - r.top) / S); return VERT ? [W - 1 - b, a] : [a, b]; }
   cv.addEventListener('click', ev => {
     const [x, y] = sqOf(ev); if (!inPitch(x, y) || !G) return;
     if (fromTouch()) { ui.hover = null; hoverAt(x, y); }
@@ -929,6 +940,9 @@ if (!HEADLESS) (function () {
     setPause(false);
   }
   $('bPause').onclick = () => pauseMenu();
+  const vertBtn = () => { $('bVert').textContent = VERT ? 'Cancha horizontal' : 'Cancha vertical'; };
+  $('bVert').onclick = () => { VERT = !VERT; try { localStorage.setItem('bbVert', VERT ? '1' : '0'); } catch (e) {} vertBtn(); hideCtx(); if (G) resize(); const bf = $('bframe'); bf.scrollLeft = bf.scrollTop = 0; };
+  vertBtn();
   document.addEventListener('keydown', ev => { if (ev.key === 'p' || ev.key === 'P') { if (/INPUT|SELECT|TEXTAREA/.test((ev.target || {}).tagName || '')) return; pauseMenu(); } });
   document.addEventListener('keydown', ev => {
     if (ev.key === 'Escape' && !$('ctx').hidden) { hideCtx(); return; }
