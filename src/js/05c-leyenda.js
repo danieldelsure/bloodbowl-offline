@@ -4,7 +4,10 @@
      Diseño: documento "Modo Leyenda: diseño en papel" (dic 2026).
      ===================================================================== */
   const LG_KEY = 'bbLeyenda', LG_CAP = 1300;
-  const lgLoad = () => { try { return JSON.parse(localStorage.getItem(LG_KEY)) || { cur: null, hof: [] }; } catch (e) { return { cur: null, hof: [] }; } };
+  // Para pruebas: ?monedas=N en la dirección deja a la leyenda con al menos N monedas.
+  const LG_TESTGOLD = +(new URLSearchParams(location.search).get('monedas') || 0);
+  const lgLoad = () => { let s; try { s = JSON.parse(localStorage.getItem(LG_KEY)) || { cur: null, hof: [] }; } catch (e) { s = { cur: null, hof: [] }; }
+    if (LG_TESTGOLD > 0 && s.cur && s.cur.L && (s.cur.L.gold || 0) < LG_TESTGOLD) s.cur.L.gold = LG_TESTGOLD; return s; };
   const lgStore = s => { try { localStorage.setItem(LG_KEY, JSON.stringify(s)); } catch (e) { } };
   const LG_LV = {
     weak: { name: 'Débil', rr: 2, vets: 0, mins: 'Juegas seguro', star: 1 },
