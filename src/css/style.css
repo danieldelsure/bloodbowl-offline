@@ -543,3 +543,56 @@ body.mob .gal{grid-template-columns:repeat(3,1fr);gap:8px}body.mob .gal-card img
 .tm-l.lock .soonb{background:#8a8478;color:#fff}
 .tm-l .stars{font-style:normal;margin-left:8px;color:#c98a00;letter-spacing:1px;font-size:.9em}
 .ct-stars{color:#c98a00;letter-spacing:2px}
+  /* ---------- Modo Leyenda ---------- */
+  body.lgm #cartel .ct-b{display:none}
+  body.lgm #cartel{border-left-color:#3f8a86}
+  #cartel .lg-st{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:14px;margin:2px 0 4px}
+  #cartel .lg-me{display:inline-flex;align-items:center;gap:6px} #cartel .lg-me canvas{width:30px;height:30px;image-rendering:pixelated;border:2px solid #ffd23f;border-radius:50%}
+  .lg-bar{display:inline-block;width:120px;height:10px;background:#00000040;border:1px solid #ffffff40;vertical-align:middle} .lg-bar i{display:block;height:100%}
+  #modalBox .lg-bar{border-color:#12141755;background:#12141715}
+  #cartel .lg-btns{display:flex;flex-wrap:wrap;gap:6px}
+  #cartel .lg-btns button{padding:8px 14px;font-size:15px;background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+  #cartel .lg-btns button.primary{background:#ffd23f;color:#121417;border:0;font-weight:800}
+  #cartel .lg-btns button:disabled{opacity:.4;cursor:default}
+  #cartel #ctStep[hidden]{display:none}
+  #modalBox .lg-grid{max-height:60vh;overflow:auto;grid-template-columns:repeat(5,1fr)}
+  #modalBox .lg-pos{display:flex;flex-direction:column;gap:6px;max-height:62vh;overflow:auto}
+  #modalBox .lg-pos button,#modalBox .lg-off,#modalBox .lg-ups button,#modalBox .lg-skl button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:10px;align-items:center;padding:8px 10px;background:#12141710;border:2px solid transparent}
+  #modalBox .lg-pos button:hover,#modalBox .lg-off:hover,#modalBox .lg-ups button:hover:not([disabled]),#modalBox .lg-skl button:hover:not([disabled]){border-color:var(--acc)}
+  #modalBox .lg-pos span{display:flex;flex-direction:column} #modalBox .lg-pos small,#modalBox .lg-off small,#modalBox .lg-ups small,#modalBox .lg-skl small{color:var(--dim);font-size:13px}
+  #modalBox canvas[data-s]{image-rendering:pixelated}
+  #modalBox .lg-pos canvas{width:48px;height:48px}
+  #modalBox .lg-id{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px} #modalBox .lg-aspect{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+  #modalBox .lg-asp{all:unset;cursor:pointer;border:3px solid transparent;background:#12141710;padding:2px} #modalBox .lg-asp.on{border-color:var(--acc)} #modalBox .lg-asp canvas{width:56px;height:56px;display:block}
+  #modalBox .lg-id input{width:100%;box-sizing:border-box;padding:9px;font:600 17px var(--body);border:2px solid var(--ink);background:#fff;color:var(--ink)}
+  #modalBox .lg-offs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+  #modalBox .lg-off{flex-direction:column;align-items:flex-start;gap:3px} #modalBox .lg-off b{font:900 20px/1 var(--disp);text-transform:uppercase}
+  #modalBox .lg-lv{font-weight:800;font-size:14px} .lg-lv.l-weak{color:#7a5a00} .lg-lv.l-mid{color:#0039a6} .lg-lv.l-strong{color:#d52b1e}
+  #modalBox .lg-ups{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  #modalBox .lg-ups button{flex-direction:column;align-items:flex-start;gap:2px} #modalBox .lg-ups button span{font:900 22px var(--disp);color:var(--acc)}
+  #modalBox .lg-ups button[disabled],#modalBox .lg-skl button[disabled]{opacity:.4;cursor:default}
+  #modalBox .lg-skl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px} #modalBox .lg-skl button{flex-direction:column;align-items:flex-start;gap:0}
+  #modalBox .lg-card{display:flex;gap:14px;align-items:flex-start;background:#12141710;padding:10px 12px;margin:6px 0}
+  #modalBox .lg-pic{position:relative;flex:none} #modalBox .lg-pic canvas{width:96px;height:96px;display:block;background:#3f8a8633;border:3px solid #ffd23f;border-radius:50%}
+  #modalBox .lg-hof .lg-pic canvas{width:64px;height:64px}
+  #modalBox .lg-num{position:absolute;right:-4px;bottom:-4px;background:var(--ink);color:#ffd23f;font:900 18px/1 var(--disp);padding:3px 6px}
+  #modalBox .lg-info{flex:1;min-width:0} #modalBox .lg-info h3{margin:0;font:900 28px/1 var(--disp);text-transform:uppercase}
+  #modalBox .lg-meta{color:var(--dim);font-weight:600;font-size:14px}
+  #modalBox .lg-stats{display:flex;gap:6px;margin:6px 0} #modalBox .lg-stats span{display:flex;flex-direction:column;align-items:center;background:var(--ink);color:var(--bone);font-size:11px;padding:3px 8px;min-width:34px} #modalBox .lg-stats b{font:900 20px/1 var(--disp)}
+  #modalBox .lg-sk{font-size:14px;margin:4px 0}
+  #modalBox .lg-kv{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:14px;margin:4px 0} #modalBox .lg-kv b{font:900 19px var(--disp)}
+  #modalBox .lg-cf{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600}
+  #modalBox .lg-hub{display:grid;grid-template-columns:1.15fr 1fr;gap:14px}
+  #modalBox .lg-next,#modalBox .lg-news{background:#12141710;padding:8px 12px;margin-top:8px} #modalBox .lg-news p,#modalBox .lg-next p{margin:3px 0;font-size:14px}
+  #modalBox .lg-tab td small{display:block;color:var(--dim);font-size:12px;font-weight:500} #modalBox tr.me td small{color:#fff}
+  #modalBox .lg-tab tr.cut td{border-bottom:2px dashed var(--ink)}
+  #modalBox .lg-hof{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)} #modalBox .lg-hof small{display:block;color:var(--dim);font-size:13px} #modalBox .lg-hof .lg-med{color:#7a5a00;font-weight:700}
+  #modalBox h3{margin:12px 0 4px}
+  body.mob #modalBox .lg-hub,body.mob #modalBox .lg-offs{grid-template-columns:1fr}
+  body.mob #modalBox .lg-grid{grid-template-columns:repeat(4,1fr)}
+  body.lgm #cartel{flex:1.6;display:flex;flex-direction:column;padding:6px 12px}
+  body.lgm #cartel[hidden]{display:none}
+  body.lgm #cartel .ct-top{order:0;font-size:12px} body.lgm #cartel h3{order:1;font-size:20px;margin:2px 0 4px} body.lgm #cartel #ctStep{order:2;margin:0 0 4px;padding:0;background:none;border:0} body.lgm #cartel #ctX{order:3;font-size:13px}
+  body.lgm #cartel #ctX p{margin:2px 0}
+  body.lgm #cartel .lg-btns button{padding:6px 11px;font-size:14px}
+  body.lgm #cartel .lg-bar{width:80px}

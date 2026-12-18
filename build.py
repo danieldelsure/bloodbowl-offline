@@ -12,6 +12,8 @@ tutjs = open(os.path.join(root, 'src', 'js', '05b-tutorial.js'), encoding='utf8'
 js = ''.join(open(f, encoding='utf8').read() for f in sorted(glob.glob(os.path.join(root, 'src', 'js', '0[0-9]-*.js'))))
 assert '/*@TUTORIAL@*/' in js
 js = js.replace('/*@TUTORIAL@*/', tutjs)
+assert '/*@LEYENDA@*/' in js
+js = js.replace('/*@LEYENDA@*/', open(os.path.join(root, 'src', 'js', '05c-leyenda.js'), encoding='utf8').read())
 s = rd('index.html').replace('/*STYLE*/', rd('css', 'style.css')).replace('/*SCRIPT*/', js.rstrip('\n'))
 assert '/*ASSETS*/' in s and '/*TOURNEY*/' in s
 s = s.replace('/*ASSETS*/', rd('data', 'assets.js')).replace('/*FONTS*/', rd('data', 'fonts.css')).replace('/*TOURNEY*/', rd('data', 'tourney.js') + rd('data', 'tourney4.js') + rd('data', 'tourney2.js') + rd('data', 'tourney1.js'))

@@ -452,6 +452,7 @@ if (!HEADLESS) (function () {
       ctx.globalAlpha = 1;
     }
     if (p.ex && p.ex.length) { const m = S * 0.36; ctx.fillStyle = '#f2b632'; ctx.strokeStyle = '#121417'; ctx.lineWidth = Math.max(1, S / 18); ctx.beginPath(); ctx.moveTo(x0 + S - m, y0 + 1); ctx.lineTo(x0 + S - 1, y0 + 1); ctx.lineTo(x0 + S - 1, y0 + m); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    if (p.legend) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = Math.max(2, S / 11); ctx.beginPath(); ctx.arc(x0 + S / 2, y0 + S / 2, S * 0.47, 0, 2 * Math.PI); ctx.stroke(); }   /* Modo Leyenda: tu jugador */
     if (p.state === 'prone') ctx.drawImage(IMG.prone, x0, y0, S, S);
     if (p.state === 'stunned') ctx.drawImage(IMG.stunned, x0, y0, S, S);
     if (p.distracted) ctx.drawImage(IMG.confused, x0, y0, S, S);
@@ -564,6 +565,7 @@ if (!HEADLESS) (function () {
     header(); buttons(); draw(); showSel(); card(r);
   }
   function turnMsg() {
+    if (ui.only) return `<b>Tu acción con ${nm(ui.only)}.</b> Haz clic en tu jugador para seleccionarlo, o aprieta "Terminar mi acción".`;
     if (G.charge) return `<b>¡Carga!</b> Puedes activar hasta ${G.charge.left} jugador${G.charge.left === 1 ? '' : 'es'} libre${G.charge.left === 1 ? '' : 's'}: movimiento gratis, y uno puede hacer blitz. Aprieta "Terminar turno" al terminar.`;
     return `<b>Tu turno ${G.turn[HT]} de ${TURNS}.</b> Selecciona un jugador o termina el turno.`;
   }
@@ -593,6 +595,7 @@ if (!HEADLESS) (function () {
     try { await fn(); } catch (e) { console.error(e); onLog('Error interno: ' + e.message, 'bad'); }
     ui.busy = false;
     if (ui.phase === 'turn' && (G.turnover || G.td != null)) { endHumanTurn(); return; }
+    if (ui.phase === 'turn' && ui.only && (ui.only.used || ui.only.loc !== 'pitch')) { endHumanTurn(); return; }   /* Modo Leyenda: tu acción terminó */
     refresh();
     if (ui.phase === 'turn') msg(ui.sel ? hint() : turnMsg());
   }
@@ -736,7 +739,7 @@ if (!HEADLESS) (function () {
         if (!(await ensureStarted('ttm'))) return;
         await throwTeammate(s, q, tx, ty); ui.sel = null; return;
       }
-      if (!q.used && q.state !== 'stunned' && q !== s) { select(q); if (has(q, 'Ball & Chain') && !q.started) showBCMenu(q.x, q.y); return; }
+      if (!q.used && q.state !== 'stunned' && q !== s && (!ui.only || q === ui.only)) { select(q); if (has(q, 'Ball & Chain') && !q.started) showBCMenu(q.x, q.y); return; }
       card(q); return;
     }
     if (!s) { if (q) card(q); return; }
@@ -1401,6 +1404,7 @@ if (!HEADLESS) (function () {
     addEventListener('pointerup', go, true);
   })();
   /*@TUTORIAL@*/
+  /*@LEYENDA@*/
   const pwa = { bip: null, ios: /iphone|ipad|ipod/i.test(navigator.userAgent), standalone: matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true };
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); pwa.bip = e; });
   addEventListener('appinstalled', () => { pwa.bip = null; pwa.standalone = true; });
@@ -1437,7 +1441,7 @@ if (!HEADLESS) (function () {
     for (;;) {
       const sv = load(), svT = sv && (TORNEOS.find(t => t.id === sv.tid) || TDC4);
       const ms = loadMatch();
-      const btn = [{ label: 'Aprender a jugar Blood Bowl', value: 'learn', primary: !sv && !ms }, { label: 'Torneos de Campeones', value: 'tdcs' }, { label: 'Desafíos', value: 'chal' }, { label: 'Partido rápido', value: 'quick' }];
+      const btn = [{ label: 'Aprender a jugar Blood Bowl', value: 'learn', primary: !sv && !ms }, { label: 'Torneos de Campeones', value: 'tdcs' }, { label: 'Desafíos', value: 'chal' }, { label: 'Partido rápido', value: 'quick' }, { label: 'Modo Leyenda', value: 'legend' }];
       btn.push({ label: 'Cargar archivo de guardado', value: 'imp' }); if (sv || ms) btn.push({ label: 'Descargar guardado', value: 'exp' });
       if (!pwa.standalone && (pwa.bip || pwa.ios)) btn.push({ label: 'Instalar app', value: 'inst' });
       if (ms) btn.unshift({ label: `Continuar partida (${ms.desc})`, value: 'cm', primary: true });
@@ -1458,6 +1462,7 @@ if (!HEADLESS) (function () {
       else if (c === 'learn') await tutorialCourse();
       else if (c === 'chal') await tutorialCourse('chal');
       else if (c === 'quick') await quickMatch();
+      else if (c === 'legend') await legendMode();
       else if (c === 'cont') await tournament(sv);
       else { useT({ tid: String(c).slice(4) }); if (sv && !(await ask('<h2>Torneo en curso</h2><p>Ya tienes un torneo guardado. Si empiezas uno nuevo se pierde.</p>', [{ label: 'Empezar uno nuevo', value: 1, primary: true }, { label: 'Volver', value: 0 }]))) continue; const st = await newTournament(); if (st) await tournament(st); }
     }

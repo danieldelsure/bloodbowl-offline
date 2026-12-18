@@ -201,7 +201,7 @@ async function rollTest(p, label, need, o) {
 function removeFromPitch(p, loc) { if (p.carrying) { const c = p.carrying; p.carrying = null; (p.carryAdd || []).forEach(k => p.skills.delete(k)); c.loc = 'reserve'; c.x = c.y = -1; } p.loc = loc; p.x = p.y = -1; p.state = 'standing'; p.distracted = false; if (G.cur === p) G.cur = null; p.used = true; }
 const CAS = r => r <= 8 ? 'Malherido' : r <= 10 ? 'Herida seria' : r <= 12 ? 'Lesión grave' : r <= 14 ? 'Lesión permanente' : 'MUERTO';
 async function applyInjury(p, bonus, crowd, by) {
-  const a = d6(), b = d6(), r = a + b + (bonus || 0), t = G.teams[p.team];
+  const a = d6(), b = d6(), r = a + b + (bonus || 0) + (p.niggle || 0), t = G.teams[p.team];   /* niggle: lesión molesta del Modo Leyenda */
   let kind;
   if (has(p, 'Stunty')) kind = r <= 6 ? 'stun' : r <= 8 ? 'ko' : r === 9 ? 'bh' : 'cas';
   else kind = (r <= 7 || (r === 8 && has(p, 'Thick Skull'))) ? 'stun' : r <= 9 ? 'ko' : 'cas';
@@ -238,6 +238,7 @@ async function applyInjury(p, bonus, crowd, by) {
     log(`Apotecario${kind === 'bh' ? '' : ' (D16: ' + c2 + ')'}: queda como ${CAS(c)}`, 'good');
     if (c <= 8) { removeFromPitch(p, 'reserve'); log(`${nm(p)} queda parchado y va a la reserva`, 'good'); return [a, b]; }
   }
+  p.casR = c;
   removeFromPitch(p, 'cas');
   const bt = by ? G.teams[by.team] : null;
   if (c >= 15 && bt && has(by, 'Plague Ridden') && !bt.plagueUsed && bt.lineDef && !p.big && !has(p, 'Decay') && !has(p, 'Regeneration') && !has(p, 'Stunty')) {
