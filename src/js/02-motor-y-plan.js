@@ -223,6 +223,7 @@ async function applyInjury(p, bonus, crowd, by) {
     return [a, b];
   }
   log(head + 'BAJA', 'bad');
+  if (by && by.team !== p.team && !crowd) addSPP(by, 'cas');
   if (has(p, 'Regeneration')) {
     const g = d6();
     if (g >= 4) { removeFromPitch(p, 'reserve'); log(`${nm(p)} se regenera (${g}) y va a la reserva`, 'good'); return [a, b]; }
@@ -310,8 +311,12 @@ async function crowdPush(p, ox, oy) {
 /* ---------- balón ---------- */
 function checkTD() {
   const c = G.ball.carrier;
-  if (c && c.loc === 'pitch' && c.state === 'standing' && c.x === goalX(c.team) && G.td == null && G.phase !== 'kickoff') G.td = c.team;
+  if (c && c.loc === 'pitch' && c.state === 'standing' && c.x === goalX(c.team) && G.td == null && G.phase !== 'kickoff') { G.td = c.team; addSPP(c, 'td'); }
 }
+/* puntos de estrella (SPP, reglas 2025): touchdown 3, baja 2, pase completo 1, intercepción 2, MVP 4 */
+const SPP_VAL = { td: 3, cas: 2, comp: 1, int: 2, mvp: 4 };
+function addSPP(p, k) { if (!p) return; p.sp = p.sp || {}; p.sp[k] = (p.sp[k] || 0) + 1; }
+const sppOf = p => Object.entries(p.sp || {}).reduce((a, [k, n]) => a + (SPP_VAL[k] || 0) * n, 0);
 async function ballArrives(x, y, o) {
   if (!inPitch(x, y)) { if (G.kick) { G.touchback = true; return; } await throwIn(o.last[0], o.last[1], x, y); return; }
   if (G.kick && !inHalf(x, G.kick.recv)) { G.touchback = true; return; }
@@ -959,12 +964,13 @@ async function pass(p, tx, ty, o) {
     let caught = false;
     if (ic) {
       caught = await rollTest(ic.q, 'Intercepción', ic.need + (res === 'ok' ? 3 : 2), { team: false });
-      if (caught) { G.ball.carrier = ic.q; log(`¡${nm(ic.q)} intercepta el pase!`, 'bad'); }
+      if (caught) { G.ball.carrier = ic.q; addSPP(ic.q, 'int'); log(`¡${nm(ic.q)} intercepta el pase!`, 'bad'); }
     }
     if (!caught) { if (out) await throwIn(lx, ly, out[0], out[1]); else await ballArrives(lx, ly, { mod: 0, last: [lx, ly], thenBounce: true, acc: res === 'ok' }); }
   }
   if (o.dump) { checkTD(); render(); return; }
   if (!G.ball.carrier || G.ball.carrier.team !== p.team) G.turnover = true;
+  else if (res !== 'fumble' && G.ball.carrier !== p && !o.hm) addSPP(p, 'comp');
   checkTD();
   if (has(p, 'Give and Go') && band === 0 && !o.hm && !G.turnover && G.td == null && p.loc === 'pitch' && p.state === 'standing') { p.gng = true; log(`${nm(p)} sigue su activación (Give and Go)`, 'good'); render(); return; }
   finish(p); render();
@@ -1375,7 +1381,7 @@ async function drive(kicker, rs) {
   autoSetup(kicker, true); autoSetup(1 - kicker, false); render();
   await G.teams[kicker].ctrl.setup(true);
   await G.teams[1 - kicker].ctrl.setup(false);
-  for (const p of allPlayers()) { p.heat = false; p.inDrive = p.loc === 'pitch'; }
+  for (const p of allPlayers()) { p.heat = false; p.inDrive = p.loc === 'pitch'; if (p.inDrive) p.played = true; }
   if (G.halfStart) { G.halfStart = false; for (const t of G.teams) { t.leaderRR = t.players.some(p => p.loc === 'pitch' && has(p, 'Leader')); if (t.leaderRR) log(`${t.name} tiene un reroll extra por Leader`, 't' + t.i); } }
   await kickoff(kicker);
   }
