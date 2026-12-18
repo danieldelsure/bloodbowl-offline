@@ -300,6 +300,7 @@ async function knockDown(p, o) {   // devuelve true si el jugador realmente cae
 async function crowdPush(p, ox, oy) {
   const sx = p.x, sy = p.y, had = G.ball.carrier === p;
   log(`¡${nm(p)} es empujado al público!`, 'bad');
+  if (G.cur && G.cur.team !== p.team) addXS(G.cur, 'surf');
   if (had && p.team === G.active && G.phase === 'turn') G.turnover = true;
   p.state = 'standing';
   if (had) { G.ball.carrier = null; G.ball.x = sx; G.ball.y = sy; }
@@ -317,6 +318,8 @@ function checkTD() {
 /* puntos de estrella (SPP, reglas 2025): touchdown 3, baja 2, pase completo 1, intercepción 2, MVP 4 */
 const SPP_VAL = { td: 3, cas: 2, comp: 1, int: 2, mvp: 4 };
 function addSPP(p, k) { if (!p) return; p.sp = p.sp || {}; p.sp[k] = (p.sp[k] || 0) + 1; }
+/* logros que no dan SPP (Modo Leyenda): surf = sacar a un rival al público, tank = aguantar de pie el bloqueo de alguien más fuerte */
+function addXS(p, k) { if (!p) return; p.xs = p.xs || {}; p.xs[k] = (p.xs[k] || 0) + 1; }
 const sppOf = p => Object.entries(p.sp || {}).reduce((a, [k, n]) => a + (SPP_VAL[k] || 0) * n, 0);
 async function ballArrives(x, y, o) {
   if (!inPitch(x, y)) { if (G.kick) { G.touchback = true; return; } await throwIn(o.last[0], o.last[1], x, y); return; }
@@ -826,6 +829,7 @@ async function block(att, def, follow, o) {
       if (can && att.state === 'standing') { log(`${nm(att)} sigue golpeando (Frenzy)`, 't' + att.team); await block(att, def, true, { blitz, second: true }); }
     }
   }
+  if (!o.second && def.loc === 'pitch' && def.state === 'standing' && att.st > def.st) addXS(def, 'tank');
   checkTD(); render();
   if (!o.second) await hitAndRun(att);
 }
@@ -1393,7 +1397,7 @@ async function drive(kicker, rs) {
     await playTurn(a, lv);
     if (G.td != null) {
       const s = G.td; G.teams[s].score++;
-      log(`¡TOUCHDOWN de ${G.teams[s].name}! (${G.teams[0].score} a ${G.teams[1].score})`, 'good'); flash('¡TOUCHDOWN!'); render(); await fxBanner('say', null, { title: '¡Touchdown!', text: `${G.teams[s].name} anota (${G.teams[0].score} a ${G.teams[1].score})`, c: G.teams[s].color, ms: 1700 }); await sleep(300);
+      log(`¡TOUCHDOWN de ${G.teams[s].name}! (${G.teams[0].score} a ${G.teams[1].score})`, 'good'); flash('¡TOUCHDOWN!'); render(); const tdBy = G.ball.carrier; await fxBanner('say', null, { title: (tdBy && tdBy.cele) || '¡Touchdown!', text: `${G.teams[s].name} anota (${G.teams[0].score} a ${G.teams[1].score})`, c: G.teams[s].color, ms: 1700 }); await sleep(300);
       if (s !== a && G.turn[s] < TURNS) G.turn[s]++;
       return s;
     }

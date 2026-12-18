@@ -160,6 +160,53 @@
     return news;
   }
 
+  /* ---------- dinero y tienda cosmética (no cambia nada en la cancha) ---------- */
+  const LG_PAY = [['td', 'Touchdown', 30], ['cas', 'Baja causada', 20], ['comp', 'Pase completo', 10], ['int', 'Intercepción', 20], ['surf', 'Rival sacado al público', 15], ['tank', 'Aguantaste el golpe de uno más fuerte', 10], ['mvp', 'MVP del partido', 30]];
+  const LG_RING = { gold: '#ffd23f', silver: '#d9dee5', red: '#e0503c', blue: '#4f8cff', green: '#3fbf5f', purple: '#b06cff', black: '#121417' };
+  const LG_RINGN = { gold: 'Dorado', silver: 'Plateado', red: 'Rojo', blue: 'Azul', green: 'Verde', purple: 'Morado', black: 'Negro' };
+  const LG_SHOP = [
+    ...Object.keys(LG_RING).filter(k => k !== 'gold').map(k => ({ id: 'ring_' + k, name: `Anillo ${LG_RINGN[k].toLowerCase()}`, price: 40, txt: 'Cambia el color del círculo que marca a tu jugador en la cancha.' })),
+    { id: 'aura', name: 'Aura', price: 120, txt: 'Un brillo del color de tu anillo detrás de tu jugador.' },
+    { id: 'star', name: 'Estrella', price: 80, txt: 'Una estrellita sobre la cabeza.' },
+    { id: 'cap', name: 'Brazalete de capitán', price: 60, txt: 'Una "C" en la esquina de tu casilla.' },
+    { id: 'nick', name: 'Apodo', price: 50, txt: 'Un sobrenombre que aparece en la ficha y en el registro del partido.' },
+    { id: 'cele', name: 'Celebración de touchdown', price: 70, txt: 'Tu propia frase en el cartel cuando anotas.' }
+  ];
+  const lgCos = L => (L.cos = L.cos || { owned: [], ring: 'gold', aura: false, star: false, cap: false, nick: '', cele: '' });
+  const lgFull = L => { const c = lgCos(L); return c.nick ? `${L.name} «${c.nick}»` : L.name; };
+  /* adornos dibujados alrededor del sprite (hay pocos píxeles: estrella arriba, C de capitán abajo a la izquierda) */
+  function lgDecor(p, x0, y0) {
+    const c = p.cos; if (!c) return;
+    if (c.star) {
+      const cx = x0 + S * 0.82, cy = y0 + S * 0.16, R = S * 0.17; ctx.beginPath();
+      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? R * 0.45 : R; ctx.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a)); }
+      ctx.closePath(); ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#121417'; ctx.lineWidth = Math.max(1, S / 30); ctx.fill(); ctx.stroke();
+    }
+    if (c.cap) {
+      const w = S * 0.36; ctx.fillStyle = '#121417'; ctx.fillRect(x0 + 1, y0 + S - w - 1, w, w);
+      ctx.fillStyle = LG_RING[c.ring] || '#ffd23f'; ctx.font = `900 ${Math.round(w * 0.9)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('C', x0 + 1 + w / 2, y0 + S - w / 2 - 1); ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+    }
+  }
+  function lgDress(P, L) { const c = lgCos(L); P.cos = { ring: c.ring, aura: c.aura, star: c.star, cap: c.cap }; P.cele = c.cele || ''; P.name = lgFull(L); }
+  async function lgShop(S) {
+    const L = S.cur.L, c = lgCos(L);
+    for (;;) {
+      const it = LG_SHOP.map((x, i) => { const own = c.owned.includes(x.id), on = x.id.startsWith('ring_') ? c.ring === x.id.slice(5) : x.id === 'nick' ? !!c.nick : x.id === 'cele' ? !!c.cele : !!c[x.id];
+        return `<button data-v="${i}"${!own && (L.gold || 0) < x.price ? ' disabled' : ''}><b>${x.name}${x.id.startsWith('ring_') ? ` <i class="lg-dot" style="background:${LG_RING[x.id.slice(5)]}"></i>` : ''}</b><small>${x.txt}</small><span>${own ? (x.id === 'nick' || x.id === 'cele' ? 'Cambiar' : on ? 'Puesto · quitar' : 'Ponerse') : x.price + ' monedas'}</span></button>`; }).join('');
+      const v = await ask(`<h2>Tienda</h2><p>Tienes <b>${L.gold || 0} monedas</b>. Lo que compras es solo para verse distinto: no cambia nada en la cancha.</p><div class="lg-ups lg-shop">${it}</div>${c.owned.includes('ring_' + c.ring) || c.ring === 'gold' ? '' : ''}<p class="sub">El anillo dorado es el de siempre. Lo que ya compraste lo puedes poner y sacar gratis.</p>`, [{ label: 'Volver', value: -1, primary: true }].concat(c.ring !== 'gold' ? [{ label: 'Volver al anillo dorado', value: -2 }] : []), true);
+      if (v === -1) return;
+      if (v === -2) { c.ring = 'gold'; lgStore(S); continue; }
+      const x = LG_SHOP[v], own = c.owned.includes(x.id);
+      if (!own) { L.gold -= x.price; c.owned.push(x.id); }
+      if (x.id.startsWith('ring_')) c.ring = c.ring === x.id.slice(5) && own ? 'gold' : x.id.slice(5);
+      else if (x.id === 'nick' || x.id === 'cele') {
+        const ok = await ask(`<h2>${x.name}</h2><label>${x.id === 'nick' ? 'Apodo (por ejemplo: el Martillo)' : 'Frase (por ejemplo: ¡Waaagh!)'}<input id="lgTxt" maxlength="${x.id === 'nick' ? 18 : 28}" value="${esc(c[x.id] || '')}"></label>`, [{ label: 'Guardar', value: 1, primary: true }, { label: 'Quitar', value: 2 }], false, '', () => { const n = $('lgTxt'); n.focus(); n.select(); });
+        c[x.id] = ok === 2 ? '' : ($('lgTxt').value || '').trim();
+      } else c[x.id] = !c[x.id];
+      lgStore(S);
+    }
+  }
+
   /* ---------- el partido ---------- */
   let LM = null;   /* estado del partido de leyenda en curso: { c, P, conf, last, sent, skip } */
   function lgStatusHtml() {
@@ -323,7 +370,7 @@
     const L = c.L, b = lgBuild(L, c.team, c);
     curMode = 'legend'; hist = []; lastSnap = null;
     newGame(b.def, JSON.parse(JSON.stringify(oppDef))); ulog = [];
-    const P = G.teams[0].players[0]; P.legend = true; P.niggle = L.niggle || 0;
+    const P = G.teams[0].players[0]; P.legend = true; P.niggle = L.niggle || 0; lgDress(P, L);
     LM = { c, P, conf: c.conf, last: {}, sent: false, skip: false, log: [], benchHalf: c.bench || (c.team.level === 'strong' && c.conf < 65) };
     G.teams[0].ctrl = new LegendCtrl(0); G.teams[1].ctrl = new LgRival(1);
     ui.phase = 'idle'; ui.sel = null; ui.busy = false; ui.pick = null; ui.moves = new Map(); ui.mode = 'move'; ui.hl = null; ui.only = null;
@@ -337,7 +384,7 @@
     /* MVP: uno al azar entre los que jugaron de tu equipo */
     const pl = G.teams[0].players.filter(q => q.played), mvp = pl.length ? pl[d(pl.length) - 1] : null;
     if (mvp) addSPP(mvp, 'mvp');
-    const res = { sa: G.teams[0].score, sb: G.teams[1].score, played: !!P.played, sp: Object.assign({}, P.sp || {}), spp: sppOf(P), mvp: mvp === P, cas: P.loc === 'cas' ? (P.casR || 9) : 0, conf: LM.conf, log: LM.log.slice(), opp: G.teams[1].name };
+    const res = { sa: G.teams[0].score, sb: G.teams[1].score, played: !!P.played, sp: Object.assign({}, P.sp || {}), xs: Object.assign({}, P.xs || {}), spp: sppOf(P), mvp: mvp === P, cas: P.loc === 'cas' ? (P.casR || 9) : 0, conf: LM.conf, log: LM.log.slice(), opp: G.teams[1].name };
     LM = null;
     return res;
   }
@@ -370,8 +417,8 @@
   const skillsHtml = L => (L.sk.length ? L.sk.map(k => (L.ex || []).includes(k) ? `<b class="xs">${esc(k)} ★</b>` : esc(k)).join(', ') : 'Sin habilidades');
   function cardHtml(c) {
     const L = c.L, cf = Math.round(c.conf), col = cf >= 75 ? '#3fbf5f' : cf > lgFireAt(L) ? '#e0b800' : '#e04a3a';
-    return `<div class="lg-card"><div class="lg-pic">${spr(L.sheet, L.variant, 96)}<span class="lg-num">${L.num}</span></div><div class="lg-info"><h3>${esc(L.name)}</h3><div class="lg-meta">${esc(L.pos)} · ${esc(lgRace(L.race))} · temporada ${c.season}</div>${statHtml(L)}<p class="lg-sk">${skillsHtml(L)}</p>
-      <div class="lg-kv"><span>SPP para gastar <b>${L.spp}</b></span><span>Valor <b>${lgValue(L)}.000</b></span><span>Mejoras <b>${L.nAdv || 0}</b></span></div>
+    return `<div class="lg-card"><div class="lg-pic" style="--rc:${LG_RING[lgCos(L).ring]}">${spr(L.sheet, L.variant, 96)}${lgCos(L).star ? '<i class="lg-st">★</i>' : ''}<span class="lg-num">${L.num}</span></div><div class="lg-info"><h3>${esc(lgFull(L))}</h3><div class="lg-meta">${esc(L.pos)} · ${esc(lgRace(L.race))} · temporada ${c.season}</div>${statHtml(L)}<p class="lg-sk">${skillsHtml(L)}</p>
+      <div class="lg-kv"><span>SPP para gastar <b>${L.spp}</b></span><span>Valor <b>${lgValue(L)}.000</b></span><span>Mejoras <b>${L.nAdv || 0}</b></span><span>Monedas <b>${L.gold || 0}</b></span></div>
       <div class="lg-cf"><span>Confianza del entrenador</span><span class="lg-bar"><i style="width:${cf}%;background:${col}"></i></span><b>${cf}</b></div>
       <p class="sub">Se esperan ${lgExpect(L)} SPP por partido. Te despiden con ${lgFireAt(L)} o menos.${c.bench ? ' <b>Empiezas en la banca</b> hasta volver a 75.' : ''}${L.niggle ? ` Lesiones molestas: ${L.niggle}.` : ''}${(L.lost || []).length ? ' Secuelas: ' + L.lost.map(esc).join('; ') + '.' : ''}</p></div></div>`;
   }
@@ -451,7 +498,7 @@
     const R = ROSTERS[L.race], line = R.players.find(p => p.role === 'line') || R.players[R.players.length - 1];
     const mate = Object.assign({}, line, { name: 'Compañero', variant: 1, sk: line.sk.slice(), ex: [] });
     newGame({ race: L.race, name: c.team.name, rr: 1, apo: 0, players: [lgDef(L), mate] }, 'human');
-    const P = G.teams[0].players[0], M = G.teams[0].players[1]; P.legend = true;
+    const P = G.teams[0].players[0], M = G.teams[0].players[1]; P.legend = true; lgDress(P, L);
     G.teams[0].ctrl = new Human(0); G.teams[1].ctrl = new AI2(1);
     G.teams.forEach(t => { t.rerolls = t.rrMax = t.i === 0 ? 1 : 0; t.ff = 3; });
     G.phase = 'turn'; G.active = 0; G.turn = [1, 0]; G.half = 1; G.halfStart = false; G.first = 0; G.kicker = 1;
@@ -547,6 +594,9 @@
         out.push(`Hiciste <b>${r.spp} SPP</b> y se esperaban ${exp}: confianza ${dv >= 0 ? '+' : ''}${dv}.`);
       } else out.push('No alcanzaste a jugar este partido.');
       const lines = [['td', 'Touchdowns', 3], ['cas', 'Bajas causadas', 2], ['comp', 'Pases completos', 1], ['int', 'Intercepciones', 2], ['mvp', 'MVP del partido', 4]].filter(([k]) => sp[k]).map(([k, t, v]) => `<tr><td>${t}</td><td class="n">${sp[k]}</td><td class="n">${sp[k] * v}</td></tr>`).join('');
+      const cnt = Object.assign({}, sp, r.xs), pay = LG_PAY.filter(([k]) => cnt[k]).map(([k, t, v]) => [t, cnt[k], cnt[k] * v]);
+      if (r.played) pay.push([r.sa > r.sb ? 'Victoria' : r.sa === r.sb ? 'Empate' : 'Por jugar', 1, r.sa > r.sb ? 15 : 5]);
+      const gold = pay.reduce((a, x) => a + x[2], 0); L.gold = (L.gold || 0) + gold;
       const inj = r.cas ? lgInjury(c, r.cas) : { out: [] };
       if (r.mvp) out.push('¡Fuiste elegido MVP del partido!');
       let rev = null;
@@ -557,6 +607,7 @@
       c.news.unshift(`${nx.label}: ${c.team.name} ${r.sa}, ${r.opp} ${r.sb}. ${L.name}: ${r.spp} SPP.`);
       await ask(`<h2>${res} ${r.sa} a ${r.sb}</h2><p>${esc(c.team.name)} contra ${esc(r.opp)} · ${nx.label}</p>
         ${lines ? `<table class="lg-tab"><tr><th>Logro</th><th class="n">Cant.</th><th class="n">SPP</th></tr>${lines}<tr><td><b>Total</b></td><td></td><td class="n"><b>${r.spp}</b></td></tr></table>` : '<p>No sumaste SPP en este partido.</p>'}
+        ${gold ? `<h3>Premio: ${gold} monedas</h3><p class="sub">${pay.map(([t, n, v]) => `${t}${n > 1 ? ' ×' + n : ''} ${v}`).join(' · ')}. Tienes ${L.gold} monedas para la tienda.</p>` : ''}
         <p>${out.join(' ')}</p>${r.log.length ? `<p class="sub">Durante el partido: ${r.log.map(([v, w]) => `${w} ${v > 0 ? '+' : ''}${v}`).join(' · ')}.</p>` : ''}
         ${inj.out.length ? `<h3>Lesión</h3><p>${inj.out.join(' ')}</p>` : ''}${rev ? `<h3>Revisión del club</h3><p>${esc(rev.txt)}</p>` : ''}
         <p>Confianza del entrenador: <b>${Math.round(c.conf)}</b></p>`, [{ label: 'Seguir', value: 1, primary: true }], true);
@@ -581,9 +632,10 @@
       const nextTxt = c.out ? 'Estás sin club hasta fin de temporada.' : nx.opp == null ? `${nx.label}: tu equipo quedó eliminado.` : L.miss ? `${nx.label} contra <b>${esc(opp.name)}</b> (${esc(opp.race)}). Te lo pierdes por lesión.` : `${nx.label} contra <b>${esc(opp.name)}</b> (${esc(opp.race)}, ${lgDevN(c, opp.name) ? lgDevN(c, opp.name) + ' mejoras en su plantilla' : 'plantilla base'}).`;
       const canPlay = nx.opp != null && !c.out && !L.miss;
       const v = await ask(`<h2>Centro de carrera</h2><div class="lg-hub"><div>${cardHtml(c)}<div class="lg-next"><b>Próximo partido</b><p>${nextTxt}</p></div><div class="lg-news"><b>Noticias</b>${c.news.slice(0, 6).map(n => `<p>${esc(n)}</p>`).join('')}</div></div><div><b>${esc(c.team.name)} · temporada ${c.season}</b><small class="sub"> equipo ${LG_LV[c.team.level].name.toLowerCase()}</small>${lgTableHtml(c.lg)}<p class="sub">Los 4 primeros juegan semifinal y final.</p></div></div>`,
-        [{ label: canPlay ? 'Jugar partido' : 'Simular fecha', value: 'play', primary: true }, { label: 'Entrenar', value: 'train', soon: false }, { label: `Mejoras (${L.spp} SPP)`, value: 'up' }, { label: 'Salir al menú', value: 'menu' }].filter(b => (b.value !== 'train' || (!c.trained && !L.miss && !c.out)) && (b.value !== 'up' || L.spp >= minUp)), true, 'lgbox', () => paintTrio($('modalBody')));
+        [{ label: canPlay ? 'Jugar partido' : 'Simular fecha', value: 'play', primary: true }, { label: 'Entrenar', value: 'train', soon: false }, { label: `Mejoras (${L.spp} SPP)`, value: 'up' }, { label: `Tienda (${L.gold || 0} monedas)`, value: 'shop' }, { label: 'Salir al menú', value: 'menu' }].filter(b => (b.value !== 'train' || (!c.trained && !L.miss && !c.out)) && (b.value !== 'up' || L.spp >= minUp)), true, 'lgbox', () => paintTrio($('modalBody')));
       if (v === 'menu') return;
       if (v === 'up') await lgUpgrade(S);
+      else if (v === 'shop') await lgShop(S);
       else if (v === 'train') await lgTraining(S);
       else await lgRound(S);
     }

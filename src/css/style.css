@@ -607,3 +607,7 @@ body.mob .gal{grid-template-columns:repeat(3,1fr);gap:8px}body.mob .gal-card img
   #lgQ .lg-btns button:disabled{opacity:.35;cursor:default}
   @keyframes lgqIn{from{opacity:0;transform:translate(-50%,-44%)}to{opacity:1;transform:translate(-50%,-50%)}}
   body.mob #lgQ{grid-column:1;padding:10px 12px} body.mob #lgQ .lgq-h{font-size:22px} body.mob #lgQ .lg-btns button{padding:8px 12px;font-size:14px}
+  #modalBox .lg-shop button span{font-size:17px}
+  .lg-dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid #121417;vertical-align:middle}
+  #modalBox .lg-card .lg-pic canvas{border-color:var(--rc,#ffd23f)}
+  #modalBox .lg-pic .lg-st{position:absolute;left:50%;top:-10px;transform:translateX(-50%);color:#ffd23f;font-style:normal;font-size:24px;text-shadow:0 0 2px #121417,0 0 2px #121417}

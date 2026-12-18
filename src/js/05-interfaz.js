@@ -444,6 +444,7 @@ if (!HEADLESS) (function () {
     ctx.imageSmoothingEnabled = false;
     upright(x0 + S / 2, y0 + S / 2, () => {
     if (ui.sel === p) { ctx.fillStyle = '#f2b63255'; ctx.fillRect(x0 + 1, y0 + 1, S - 2, S - 2); ctx.strokeStyle = '#f2b632'; ctx.lineWidth = 2; ctx.strokeRect(x0 + 1, y0 + 1, S - 2, S - 2); }
+    if (p.cos && p.cos.aura) { ctx.save(); ctx.fillStyle = LG_RING[p.cos.ring] || '#ffd23f'; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = S * 0.35; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(x0 + S / 2, y0 + S / 2, S * 0.62, 0, 2 * Math.PI); ctx.fill(); ctx.restore(); }   /* Modo Leyenda: aura */
     if (sh.ok) {
       const cw = sh.width / 4, rows = Math.max(1, Math.round(sh.height / cw)), row = p.variant % rows;
       const col = (p.team === 0 ? 2 : 0) + ((G.cur === p && p.started) ? 1 : 0), sz = S * cw / 30;
@@ -452,7 +453,8 @@ if (!HEADLESS) (function () {
       ctx.globalAlpha = 1;
     }
     if (p.ex && p.ex.length) { const m = S * 0.36; ctx.fillStyle = '#f2b632'; ctx.strokeStyle = '#121417'; ctx.lineWidth = Math.max(1, S / 18); ctx.beginPath(); ctx.moveTo(x0 + S - m, y0 + 1); ctx.lineTo(x0 + S - 1, y0 + 1); ctx.lineTo(x0 + S - 1, y0 + m); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-    if (p.legend) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = Math.max(2, S / 11); ctx.beginPath(); ctx.arc(x0 + S / 2, y0 + S / 2, S * 0.47, 0, 2 * Math.PI); ctx.stroke(); }   /* Modo Leyenda: tu jugador */
+    if (p.legend) { ctx.strokeStyle = (p.cos && LG_RING[p.cos.ring]) || '#ffd23f'; ctx.lineWidth = Math.max(2, S / 11); ctx.beginPath(); ctx.arc(x0 + S / 2, y0 + S / 2, S * 0.47, 0, 2 * Math.PI); ctx.stroke(); }   /* Modo Leyenda: tu jugador */
+    if (p.legend) lgDecor(p, x0, y0);
     if (p.state === 'prone') ctx.drawImage(IMG.prone, x0, y0, S, S);
     if (p.state === 'stunned') ctx.drawImage(IMG.stunned, x0, y0, S, S);
     if (p.distracted) ctx.drawImage(IMG.confused, x0, y0, S, S);
