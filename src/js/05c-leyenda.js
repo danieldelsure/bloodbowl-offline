@@ -169,9 +169,36 @@
     { id: 'aura', name: 'Aura', price: 120, txt: 'Un brillo del color de tu anillo detrás de tu jugador.' },
     { id: 'star', name: 'Estrella', price: 80, txt: 'Una estrellita sobre la cabeza.' },
     { id: 'cap', name: 'Brazalete de capitán', price: 60, txt: 'Una "C" en la esquina de tu casilla.' },
+    { id: 'shL', name: 'Hombrera izquierda', price: 60, txt: 'Pinta tu hombrera izquierda del color que elijas.' },
+    { id: 'shR', name: 'Hombrera derecha', price: 60, txt: 'Pinta tu hombrera derecha del color que elijas.' },
+    { id: 'chest', name: 'Emblema del pecho', price: 80, txt: 'Pinta el emblema o la parte del pecho con el color de tu equipo.' },
     { id: 'nick', name: 'Apodo', price: 50, txt: 'Un sobrenombre que aparece en la ficha y en el registro del partido.' },
     { id: 'cele', name: 'Celebración de touchdown', price: 70, txt: 'Tu propia frase en el cartel cuando anotas.' }
   ];
+  /* colores para hombreras y emblema: se repinta el color de equipo (azul) del sprite solo en esa zona */
+  const LG_PAINT = { red: [224, 60, 50], gold: [255, 200, 40], silver: [215, 222, 230], green: [60, 190, 80], purple: [170, 100, 255], black: [40, 40, 44], white: [250, 250, 250], orange: [255, 130, 30], pink: [255, 105, 180] };
+  const LG_PAINTN = { red: 'Rojo', gold: 'Dorado', silver: 'Plateado', green: 'Verde', purple: 'Morado', black: 'Negro', white: 'Blanco', orange: 'Naranja', pink: 'Rosado' };
+  const LG_FR = new Map();
+  function lgFrame(sh, key, col, row, cos) {
+    const k = [key, col, row, cos.shL, cos.shR, cos.chest].join('|'); if (LG_FR.has(k)) return LG_FR.get(k);
+    const cw = sh.width / 4, cv = document.createElement('canvas'); cv.width = cv.height = cw;
+    const g = cv.getContext('2d'); g.drawImage(sh, col * cw, row * cw, cw, cw, 0, 0, cw, cw);
+    const im = g.getImageData(0, 0, cw, cw), D = im.data;
+    for (let y = 0; y < cw; y++) for (let x = 0; x < cw; x++) {
+      const i = (y * cw + x) * 4, r = D[i], gg = D[i + 1], b = D[i + 2]; if (D[i + 3] < 128 || !(b > r + 30 && b > gg + 20)) continue;
+      const fx = x / cw, fy = y / cw;
+      const part = fy < 0.5 && fx < 0.4 ? cos.shL : fy < 0.5 && fx > 0.6 ? cos.shR : fy >= 0.4 && fy < 0.8 && fx >= 0.3 && fx <= 0.7 ? cos.chest : '';
+      const t = LG_PAINT[part]; if (!t) continue;
+      const v = Math.min(1.25, b / 200);
+      D[i] = Math.min(255, t[0] * v); D[i + 1] = Math.min(255, t[1] * v); D[i + 2] = Math.min(255, t[2] * v);
+    }
+    g.putImageData(im, 0, 0); LG_FR.set(k, cv); return cv;
+  }
+  function lgPaintPrev(L) {
+    const c = document.getElementById('lgPrev'), sh = IMG[L.sheet]; if (!c || !sh || !sh.ok) { if (c) setTimeout(() => lgPaintPrev(L), 150); return; }
+    const cw = sh.width / 4, rows = Math.max(1, Math.round(sh.height / cw)), co = lgCos(L), fr = lgFrame(sh, L.sheet, 2, L.variant % rows, { shL: co.shL, shR: co.shR, chest: co.chest });
+    c.width = c.height = cw * 4; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(fr, 0, 0, cw, cw, 0, 0, cw * 4, cw * 4);
+  }
   const lgCos = L => (L.cos = L.cos || { owned: [], ring: 'gold', aura: false, star: false, cap: false, nick: '', cele: '' });
   const lgFull = L => { const c = lgCos(L); return c.nick ? `${L.name} «${c.nick}»` : L.name; };
   /* adornos dibujados alrededor del sprite (hay pocos píxeles: estrella arriba, C de capitán abajo a la izquierda) */
@@ -187,18 +214,23 @@
       ctx.fillStyle = LG_RING[c.ring] || '#ffd23f'; ctx.font = `900 ${Math.round(w * 0.9)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('C', x0 + 1 + w / 2, y0 + S - w / 2 - 1); ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
     }
   }
-  function lgDress(P, L) { const c = lgCos(L); P.cos = { ring: c.ring, aura: c.aura, star: c.star, cap: c.cap }; P.cele = c.cele || ''; P.name = lgFull(L); }
+  function lgDress(P, L) { const c = lgCos(L); P.cos = { ring: c.ring, aura: c.aura, star: c.star, cap: c.cap, shL: c.shL || '', shR: c.shR || '', chest: c.chest || '' }; P.cele = c.cele || ''; P.name = lgFull(L); }
   async function lgShop(S) {
     const L = S.cur.L, c = lgCos(L);
     for (;;) {
-      const it = LG_SHOP.map((x, i) => { const own = c.owned.includes(x.id), on = x.id.startsWith('ring_') ? c.ring === x.id.slice(5) : x.id === 'nick' ? !!c.nick : x.id === 'cele' ? !!c.cele : !!c[x.id];
-        return `<button data-v="${i}"${!own && (L.gold || 0) < x.price ? ' disabled' : ''}><b>${x.name}${x.id.startsWith('ring_') ? ` <i class="lg-dot" style="background:${LG_RING[x.id.slice(5)]}"></i>` : ''}</b><small>${x.txt}</small><span>${own ? (x.id === 'nick' || x.id === 'cele' ? 'Cambiar' : on ? 'Puesto · quitar' : 'Ponerse') : x.price + ' monedas'}</span></button>`; }).join('');
-      const v = await ask(`<h2>Tienda</h2><p>Tienes <b>${L.gold || 0} monedas</b>. Lo que compras es solo para verse distinto: no cambia nada en la cancha.</p><div class="lg-ups lg-shop">${it}</div>${c.owned.includes('ring_' + c.ring) || c.ring === 'gold' ? '' : ''}<p class="sub">El anillo dorado es el de siempre. Lo que ya compraste lo puedes poner y sacar gratis.</p>`, [{ label: 'Volver', value: -1, primary: true }].concat(c.ring !== 'gold' ? [{ label: 'Volver al anillo dorado', value: -2 }] : []), true);
+      const it = LG_SHOP.map((x, i) => { const own = c.owned.includes(x.id), on = x.id.startsWith('ring_') ? c.ring === x.id.slice(5) : x.id === 'nick' ? !!c.nick : x.id === 'cele' ? !!c.cele : !!c[x.id], paint = ['shL', 'shR', 'chest'].includes(x.id);
+        return `<button data-v="${i}"${!own && (L.gold || 0) < x.price ? ' disabled' : ''}><b>${x.name}${x.id.startsWith('ring_') ? ` <i class="lg-dot" style="background:${LG_RING[x.id.slice(5)]}"></i>` : ''}</b><small>${x.txt}</small><span>${own ? (paint ? (c[x.id] ? `${LG_PAINTN[c[x.id]]} · cambiar` : 'Elegir color') : x.id === 'nick' || x.id === 'cele' ? 'Cambiar' : on ? 'Puesto · quitar' : 'Ponerse') : x.price + ' monedas'}</span></button>`; }).join('');
+      const v = await ask(`<h2>Tienda</h2><div class="lg-shopt"><canvas id="lgPrev"></canvas><p>Tienes <b>${L.gold || 0} monedas</b>. Lo que compras es solo para verse distinto: no cambia nada en la cancha.</p></div><div class="lg-ups lg-shop">${it}</div>${c.owned.includes('ring_' + c.ring) || c.ring === 'gold' ? '' : ''}<p class="sub">El anillo dorado es el de siempre. Lo que ya compraste lo puedes poner y sacar gratis.</p>`, [{ label: 'Volver', value: -1, primary: true }].concat(c.ring !== 'gold' ? [{ label: 'Volver al anillo dorado', value: -2 }] : []), true, '', () => lgPaintPrev(L));
       if (v === -1) return;
       if (v === -2) { c.ring = 'gold'; lgStore(S); continue; }
       const x = LG_SHOP[v], own = c.owned.includes(x.id);
       if (!own) { L.gold -= x.price; c.owned.push(x.id); }
       if (x.id.startsWith('ring_')) c.ring = c.ring === x.id.slice(5) && own ? 'gold' : x.id.slice(5);
+      else if (['shL', 'shR', 'chest'].includes(x.id)) {
+        const ks = Object.keys(LG_PAINT);
+        const i = await ask(`<h2>${x.name}</h2><p>Elige el color. Se pinta la parte que tiene el color de tu equipo.</p><div class="lg-skl">${ks.map((k, j) => `<button data-v="${j}"><b><i class="lg-dot" style="background:rgb(${LG_PAINT[k]})"></i> ${LG_PAINTN[k]}</b></button>`).join('')}</div>`, [{ label: 'Sin color', value: -2 }, { label: 'Volver', value: -1, primary: true }], true);
+        if (i === -2) c[x.id] = ''; else if (i >= 0) c[x.id] = ks[i];
+      }
       else if (x.id === 'nick' || x.id === 'cele') {
         const ok = await ask(`<h2>${x.name}</h2><label>${x.id === 'nick' ? 'Apodo (por ejemplo: el Martillo)' : 'Frase (por ejemplo: ¡Waaagh!)'}<input id="lgTxt" maxlength="${x.id === 'nick' ? 18 : 28}" value="${esc(c[x.id] || '')}"></label>`, [{ label: 'Guardar', value: 1, primary: true }, { label: 'Quitar', value: 2 }], false, '', () => { const n = $('lgTxt'); n.focus(); n.select(); });
         c[x.id] = ok === 2 ? '' : ($('lgTxt').value || '').trim();

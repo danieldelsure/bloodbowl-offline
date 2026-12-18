@@ -449,7 +449,9 @@ if (!HEADLESS) (function () {
       const cw = sh.width / 4, rows = Math.max(1, Math.round(sh.height / cw)), row = p.variant % rows;
       const col = (p.team === 0 ? 2 : 0) + ((G.cur === p && p.started) ? 1 : 0), sz = S * cw / 30;
       ctx.globalAlpha = down ? 0.6 : usedNow ? 0.5 : 1;
-      ctx.drawImage(sh, col * cw, row * cw, cw, cw, x0 + (S - sz) / 2, y0 + (S - sz) / 2, sz, sz);
+      const fr = p.cos && (p.cos.shL || p.cos.shR || p.cos.chest) ? lgFrame(sh, p.sheet, col, row, p.cos) : null;   /* Modo Leyenda: hombreras y emblema de color */
+      if (fr) ctx.drawImage(fr, 0, 0, cw, cw, x0 + (S - sz) / 2, y0 + (S - sz) / 2, sz, sz);
+      else ctx.drawImage(sh, col * cw, row * cw, cw, cw, x0 + (S - sz) / 2, y0 + (S - sz) / 2, sz, sz);
       ctx.globalAlpha = 1;
     }
     if (p.ex && p.ex.length) { const m = S * 0.36; ctx.fillStyle = '#f2b632'; ctx.strokeStyle = '#121417'; ctx.lineWidth = Math.max(1, S / 18); ctx.beginPath(); ctx.moveTo(x0 + S - m, y0 + 1); ctx.lineTo(x0 + S - 1, y0 + 1); ctx.lineTo(x0 + S - 1, y0 + m); ctx.closePath(); ctx.fill(); ctx.stroke(); }
