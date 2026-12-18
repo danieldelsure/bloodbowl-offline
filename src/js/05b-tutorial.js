@@ -84,6 +84,19 @@
     open: 'Deja huecos para que no armen un cage. Los obliga a arriesgar el balón.',
     deep: 'Todos lejos del rival. Casi no hay bajas, pero cedes campo.' }),
     tip: 'si dudas, <b>Estándar</b> o el <b>bote</b> (Regla de cinco). Contra un equipo que pega mucho, <b>Retaguardia</b> evita regalar bajas. Contra un cage, <b>Medio abierto</b>. Los <b>búnkers</b> y el <b>chevron</b> son los más usados en el primer turno.' };
+  /* fases del partido, de la previa al postpartido (orden según el reglamento Season 3 / BB2025), para jugar en mesa */
+  const emptyP = () => { clearT(0); clearT(1); G.ball.carrier = null; G.ball.x = G.ball.y = -1; refresh(); draw(); };
+  const INFO_FASES = { noteFirst: true, items: [
+    { k: 'f1', name: '1. Previa', note: 'Antes de poner nada en la mesa, en este orden: <b>1) Hinchas</b>: cada entrenador tira un D3 y suma sus Hinchas Fieles (da el Factor de Hinchada). <b>2) Clima</b>: entre los dos tiran 2D6 y se mira la tabla. <b>3) Jornaleros</b>: si un equipo no puede poner 11 jugadores, toma jugadores temporales. <b>4) Incentivos</b>: se compran con el Tesoro y/o la Caja Chica (estrellas, sobornos, etc.). <b>5) Quién patea</b>: moneda o dados.', show: emptyP },
+    { k: 'f2', name: '2. Sorteo', note: 'El ganador del sorteo elige: <b>patear</b> (defiende) o <b>recibir</b> (ataca). Quien patea arma primero su defensa; luego arma el que recibe. En la segunda mitad se invierten los papeles: patea el equipo que recibió al comienzo.', show: emptyP },
+    { k: 'f3', name: '3. Formaciones', note: 'Cada entrada empieza con los 11 jugadores (o los que tengas) puestos en tu mitad. Quien patea arma <b>primero</b>, después el que recibe. Reglas: <b>al menos 3 jugadores en la línea de scrimmage</b> (si tienes) y <b>no más de 2 en cada banda lateral</b>. Aquí ves una defensa estándar frente a una formación de cage.', show: () => { clearT(0); clearT(1); autoSetup(1, true); autoSetup(0, false); G.ball.carrier = null; G.ball.x = G.ball.y = -1; refresh(); draw(); } },
+    { k: 'f4', name: '4. La patada', note: 'Quien patea elige una casilla en la mitad rival y tira <b>un D8 (dirección) y un D6 (casillas)</b> para ver dónde se desvía el balón. Si cae fuera de la cancha o en la mitad del pateador, es <b>touchback</b>: el que recibe entrega el balón a uno de sus jugadores. Todavía no cae: primero viene el evento.', show: () => { clearT(0); clearT(1); autoSetup(1, true); autoSetup(0, false); G.ball.carrier = null; G.ball.x = G.ball.y = -1; refresh(); draw(); } },
+    { k: 'f5', name: '5. Evento', note: 'Se tiran <b>2D6</b> en la tabla de eventos (2 el árbitro, 3 tiempo muerto, 4 defensa sólida, 5 patada alta, 6 hinchada, 7 entrenamiento, 8 clima, 9 saque rápido, 10 carga, 11 colación, 12 invasión de campo). Se resuelve <b>antes</b> de que el balón caiga. Después el balón aterriza: quien lo recibe en la casilla lo atrapa (tirada de Agilidad) o rebota.', show: emptyP },
+    { k: 'f6', name: '6. Los turnos', note: 'Los turnos se alternan y <b>el equipo que recibe juega el primero</b> de cada entrada. En tu turno activas a cada jugador <b>una vez</b>: Mover, Bloquear, Blitz, Pase, Entrega, Falta o Asegurar el balón. Tienes <b>un reroll de equipo por turno</b>. El turno termina cuando terminas, o antes con un <b>turnover</b> (tu jugador cae por un bloqueo o esprint fallido, pierdes el balón, etc.).', show: () => { clearT(0); clearT(1); autoSetup(1, false); autoSetup(0, true); G.ball.carrier = null; G.ball.x = G.ball.y = -1; refresh(); draw(); } },
+    { k: 'f7', name: '7. Fin entrada', note: 'Una entrada termina con un <b>touchdown</b> o al jugarse el último turno de la mitad. Después, en orden: <b>1) Armas secretas</b> (se revisa si los jugadores con ellas son expulsados). <b>2) Efectos de fin de entrada</b>. <b>3) Recuperar inconscientes</b>: cada jugador KO tira para volver a la reserva. <b>4) La entrada termina</b> y se arma la siguiente patada. Tras un touchdown, patea el equipo que anotó y recibe el que sufrió el punto.', show: emptyP },
+    { k: 'f8', name: '8. Medio tiempo', note: 'Cada mitad tiene <b>8 turnos por entrenador</b>. Al terminar la primera mitad hay medio tiempo: se renuevan los rerolls de equipo y se arma la segunda parte con el patador invertido. Sigue el mismo ciclo: armar, patear, evento, turnos.', show: emptyP },
+    { k: 'f9', name: '9. Postpartido', note: 'En liga se sigue este orden: <b>1) Anotar resultado y cobrar</b>. <b>2) Actualizar Hinchas Fieles</b>. <b>3) Mejora de jugadores</b> (SPP). <b>4) Contratar, despedir y retirar</b>. <b>5) Errores caros</b>. <b>6) Preparar el próximo partido</b>. En un torneo de equipos fijos, como el Torneo de Campeones, lo que cuenta es <b>anotar el resultado</b> para los puntos y el desempate.', show: emptyP }],
+    tip: 'en mesa, deja siempre a la vista el <b>marcador de turno</b> y el de rerolls, y dile al rival qué evento de patada salió antes de soltar el balón. El orden importa: <b>previa, armar (patea primero el defensor), patada, evento, turnos</b>.' };
   const LOS3 = [[12, 6], [12, 7], [12, 8]];
   const INFO_PRIN = { items: [
     { k: 'line', name: 'Línea y espina', note: 'Todos en la misma fila con dos casillas vacías entre cada uno: sus zonas se tocan y se apoyan con asistencias. Cinco jugadores así (uno al centro, dos a 3 casillas y dos a 6) cubren todo el ancho: es la "espina" de la cancha. En las bandas, no te extiendas si el último jugador se puede empujar fácilmente.', show: () => demo(LOS3.concat([[9, 1], [9, 4], [9, 7], [9, 10], [9, 13]])) },
@@ -265,6 +278,19 @@
       steps: [
         { t: 'Selecciona a tu Blitzer y aprieta el botón <b>Blitz</b> de abajo. Haz clic en el orco para marcarlo y luego en la casilla dorada, justo delante de él: se mueve y bloquea. <b>Después del golpe</b>, si lo empujas, el juego te pregunta si quieres <b>seguirlo</b> (ocupar su casilla): decides tú. Seguir te acerca y puede darte otro golpe, pero te deja más expuesto. (El Blitzer tiene <i>Block</i>: "Ambos caen" no lo tumba a él.)', hl: o => (ui.blitzTarget === o.E ? [[o.E.x - 1, o.E.y]] : [[o.A.x, o.A.y]]), ok: () => G.blitzUsed }],
       done: 'Solo se permite un Blitz por turno, así que úsalo donde más duela: sobre el portador rival o para abrir paso.' },
+    { title: 'Avanzar con el balón', turns: 2, rr: 1, easy: true,
+      intro: 'Ahora juegas <b>dos turnos seguidos</b> con el balón. Tu objetivo: <b>avanzar sin que te lo quiten</b>. Los orcos juegan entre tus turnos, pero más suaves que en un partido normal. Para pasar: al terminar el turno 2, tu portador debe tener el balón y estar en la <b>columna dorada o más adelante</b>. Si anotas antes, mejor.',
+      setup(o) { o.goal = 15; o.C = TP(0, 'human_blitzer', 5, 7); giveBall(o.C); [[4, 6], [4, 8], [6, 5], [6, 9]].forEach(([x, y]) => TP(0, 'human_lineman', x, y)); TPx(0, 3, 7); TPx(0, 7, 7); TPx(1, 12, 5); TPx(1, 12, 9); TPx(1, 14, 7); TPx(1, 17, 6); },
+      hl: o => Array.from({ length: 15 }, (_, y) => [o.goal, y]),
+      turnText: (o, r) => r === 1 ? 'Avanza con el portador sin dejarlo solo: mueve primero a tus compañeros hacia delante y deja al portador cerca de ellos. No hace falta esprintar. Si un orco se acerca, bloquéalo o ponte entre él y el balón. Al terminar, aprieta <b>Terminar turno</b>.' : 'Sigue avanzando: tienes que llegar a la columna dorada con el balón. Si el camino queda libre, puedes seguir hasta anotar.',
+      afterHuman(o, r) {
+        const c = G.ball.carrier; if (G.td === 0) return 'won';
+        if (!c || c.team !== 0) return ['fail', '<b class="ct-bad">Perdiste el balón.</b> Un portador solo es una presa fácil: mantén a tus compañeros pegados y evita dejarlo al alcance de los orcos. Reintenta.'];
+        if (r === 2 && c.x < o.goal) return ['fail', '<b class="ct-bad">No avanzaste lo suficiente.</b> En dos turnos hay que llegar a la columna dorada. Mueve más al portador (puedes esprintar si no tienes orcos cerca) y reintenta.'];
+        return r === 2 ? 'won' : null;
+      },
+      afterAI(o, r) { const c = G.ball.carrier; if (!c || c.team !== 0) return ['fail', '<b class="ct-bad">Los orcos te quitaron el balón.</b> Deja siempre compañeros alrededor del portador y reintenta.']; return null; },
+      done: 'Avanzar con el balón es ir de a poco: el portador siempre con compañeros cerca, y bloquear a los rivales que se acercan antes de que lleguen a él.' },
     { title: 'Liberar al portador con un Blitz', rr: 1,
       intro: 'Tu Receptor tiene el balón a 2 casillas del fondo, pero un orco lo <b>marca</b>: si se mueve, tiene que esquivar y puede fallar. Mejor <b>liberarlo</b> con un Blitz. El truco es empujar al orco <b>lejos del portador</b>: golpéalo desde el lado donde está tu portador, así el empujón lo aleja. Tu compañero de abajo tapa la casilla que lo dejaría pegado y además te da una asistencia.',
       setup(o) { o.C = TP(0, 'human_catcher', 23, 7); giveBall(o.C); o.H = TP(0, 'human_lineman', 24, 8); o.B = TP(0, 'human_blitzer', 18, 5); o.E = TP(1, 'orc_lineman', 24, 7); },
@@ -383,6 +409,19 @@
       },
       afterAI(o, r) { if (G.td === 1) return ['fail', (o.nuffle ? '<b>Un bloqueo falló y tu turno se acabó antes de tiempo.</b> ' : '') + '<b>Podemos hacer todo lo posible, pero Nuffle puede tener otros planes.</b> Blood Bowl es un juego de suerte y probabilidades: a veces la defensa bien armada igual pierde. Reintenta para otra tirada.']; return 'won'; },
       done: 'En el último turno no se puede detener todo: se libera a los jugadores, se tumba a un receptor y se marca al otro entre varios. Cada marcador le resta 1 al que recibe. Y si un dado falla, se aprende lo más importante: es un juego de probabilidades.' },
+    { title: 'Fases del partido', info: INFO_FASES, intro: 'El orden de un partido de Blood Bowl, <b>de la previa al postpartido</b>: qué se hace primero, qué va después. Toca cada fase.', steps: [], setup() {}, done: '' },
+    { title: 'Anotar en cinco turnos', turns: 5, rr: 2, ai: 'mid',
+      intro: 'Una mini entrada completa: tienes <b>5 turnos</b> para <b>anotar un touchdown</b> contra una defensa de 7 orcos que juega entre tus turnos. La IA es un poco más agresiva que en la lección anterior: bloquea con ventaja y hace Blitz al portador si puede. Avanza con escoltas, abre el camino con bloqueos y no regales el balón. Si te lo quitan, puedes recuperarlo mientras queden turnos.',
+      setup(o) { o.C = TP(0, 'human_blitzer', 4, 7); giveBall(o.C); [[3, 6], [3, 8], [5, 5], [5, 9]].forEach(([x, y]) => TP(0, 'human_lineman', x, y)); TP(0, 'human_catcher', 6, 3); TP(0, 'human_catcher', 6, 11); TPx(0, 2, 7); [[11, 4], [11, 7], [11, 10], [15, 5], [15, 9], [18, 7], [21, 6]].forEach(([x, y]) => TPx(1, x, y)); },
+      hl: () => Array.from({ length: 15 }, (_, y) => [25, y]),
+      turnText: (o, r) => ['Arma el avance: mueve a tus compañeros hacia delante y deja al portador detrás de ellos. En los primeros turnos no hace falta arriesgar nada.', 'Los orcos ya se acercan. Bloquea a los que amenacen al portador y mantén escoltas pegados a él.', 'A mitad de camino: busca un hueco por una banda y bloquea a los que cierran el paso.', 'Quedan dos turnos. Si el camino está abierto, acelera y esprinta.', 'Último turno: si puedes llegar al fondo, ¡hazlo! Aprovecha esprintar y los rerolls.'][r - 1],
+      afterHuman(o, r) {
+        if (G.td === 0) return 'won';
+        if (r === 5) return ['fail', '<b class="ct-bad">No alcanzaste a anotar en 5 turnos.</b> Avanza más rápido en los primeros turnos y abre camino por una banda. Reintenta.'];
+        return null;
+      },
+      afterAI(o, r) { return G.td === 1 ? ['fail', '<b class="ct-bad">Los orcos anotaron.</b> No dejes el balón suelto: protege al portador. Reintenta.'] : null; },
+      done: 'Una entrada se gana con paciencia: escoltas alrededor del portador, bloqueos para abrir el camino y esprint solo cuando el riesgo lo vale.' },
     { title: 'La línea de scrimmage', info: INFO_LOS, intro: 'La <b>línea de scrimmage</b> es la fila pegada al centro. Quien patea debe poner al menos 3 jugadores ahí, y se nombran por su separación: <b>101</b> (pegados), <b>202</b> y <b>303</b> (lo más abiertos posible). Aquí ves cómo se arma tu ataque contra cada una, <b>en la cancha</b>: toca una para verla.', steps: [], setup() {}, done: '' },
     { title: 'Formaciones de ataque', info: INFO_ATT, intro: 'Una formación es cómo ubicas a tus 11 jugadores antes de la patada. Aquí tienes las de ataque que ofrece el juego, <b>armadas en la cancha</b>: toca una para verla. Cuando <b>recibes</b>, la formación decide si podrás armar un cage, pasar o pegar. ' + FORM_RULES, steps: [], setup() {}, done: '' },
     { title: 'Maniobras de ataque', info: INFO_MAN, intro: 'Una <b>maniobra</b> es el plan con el que tu equipo avanza contra una línea defensiva. Aquí tienes tres, de menos a más difícil: <b>Novato</b> (el pack contra la banda, lo que no hay que hacer), <b>Intermedio</b> (superioridad numérica en un punto) y <b>Veterano</b> (desgastar una defensa en columnas). Cada una se ve <b>armada en la cancha</b>, al inicio y unos turnos después: toca una para verla.', steps: [], setup() {}, done: '' },
@@ -429,7 +468,7 @@
       const I = L.info, k = tut.fKey || I.items[0].k;
       if (tut.fShown !== k) {
         tut.fShown = k; const it = I.items.find(x => x.k === k);
-        $('ctStep').innerHTML = '<div class="fch">' + I.items.map(x => `<button data-f="${x.k}" class="${x.k === k ? 'on' : ''}">${x.name}</button>`).join('') + `</div><div><b>${it.name}.</b> ${it.note}</div><div style="margin-top:4px"><b>Recomendación:</b> ${I.tip}</div><div class="ct-sub">Cuando termines, aprieta Siguiente.</div>`;
+        { const btns = '<div class="fch">' + I.items.map(x => `<button data-f="${x.k}" class="${x.k === k ? 'on' : ''}">${x.name}</button>`).join('') + '</div>', nt = `<div><b>${it.name}.</b> ${it.note}</div>`; $('ctStep').innerHTML = (I.noteFirst ? nt + btns : btns + nt) + `<div style="margin-top:4px"><b>Recomendación:</b> ${I.tip}</div><div class="ct-sub">Cuando termines, aprieta Siguiente.</div>`; }
       }
       $('ctNext').hidden = false; return;
     }
@@ -517,7 +556,7 @@
   function tutSetup() {
     const L = tut.L; tut.tries = (tut.tries || 0) + 1;
     newGame(L.races ? L.races[0] : 'human', L.races ? L.races[1] : 'orc');
-    G.teams[0].ctrl = new Human(0); G.teams[1].ctrl = new AI2(1);
+    G.teams[0].ctrl = new Human(0); G.teams[1].ctrl = L.ai === 'mid' ? new AIMid(1) : L.easy ? new AIEasy(1) : new AI2(1);
     G.teams.forEach(t => { t.rerolls = L.rr || 0; t.rrMax = L.rr || 0; t.ff = 3; });
     G.phase = 'turn'; G.active = 0; G.turn = [1, 0]; G.half = 1; G.halfStart = false; G.first = 0; G.kicker = 1;
     tut.o = { seen: new Set() }; L.setup(tut.o);
@@ -543,8 +582,9 @@
   }
   /* secciones del menú del tutorial (por título de lección) */
   const SEC_DEF = [
-    { name: 'Básico', sub: 'Mover, bloquear, asistir y el primer Blitz', t: ['Moverte y esprintar', 'Recoger el balón y anotar', 'El bloqueo', 'Asistencias', 'Los dados de bloqueo', 'Blitz'] },
-    { name: 'Intermedio', sub: 'Esquivar, pasar, surf y formaciones', t: ['Esquivar (dodge)', 'Skills clave', 'Elegir el bloqueo seguro', 'Seguir o no seguir', 'Pase', 'Surf: al público', 'Liberar al portador con un Blitz', 'La línea de scrimmage', 'Formaciones de ataque', 'Maniobras de ataque', 'Principios de defensa', 'Formaciones de defensa'] },
+    { name: 'El partido paso a paso', sub: 'De la previa al postpartido, para jugar en mesa', t: ['Fases del partido'] },
+    { name: 'Básico', sub: 'Mover, bloquear, asistir y el primer Blitz', t: ['Moverte y esprintar', 'Recoger el balón y anotar', 'El bloqueo', 'Asistencias', 'Los dados de bloqueo', 'Blitz', 'Avanzar con el balón'] },
+    { name: 'Intermedio', sub: 'Esquivar, pasar, surf y formaciones', t: ['Esquivar (dodge)', 'Skills clave', 'Elegir el bloqueo seguro', 'Seguir o no seguir', 'Pase', 'Surf: al público', 'Liberar al portador con un Blitz', 'La línea de scrimmage', 'Formaciones de ataque', 'Maniobras de ataque', 'Principios de defensa', 'Formaciones de defensa', 'Anotar en cinco turnos'] },
     { name: 'Avanzado', sub: 'Cadenas, surf de equipo, pases y defensa', t: ['Surf con dos jugadores', 'Empujón en cadena (chain push)', 'Empujón en cadena y surf', 'Liberar al receptor y pasar', 'Avanzar con caja (cage)', 'Cage: abrir hueco y rellenar', 'Cage: flanco atacado', 'Defender con pantalla (screen)', 'Último turno: dos amenazas', 'Finta larga'] }
   ];
   const CHAL_SOON = false; /* desafíos visibles pero aún no jugables: poner en false para abrirlos */

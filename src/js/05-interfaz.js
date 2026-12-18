@@ -65,6 +65,42 @@ if (!HEADLESS) (function () {
   /* dado de seis caras (tiradas de esquivar, esprintar, recoger, atrapar...): cae junto al jugador y muestra qué se necesitaba */
   const PIPS = { 1: [[50, 50]], 2: [[27, 27], [73, 73]], 3: [[27, 27], [50, 50], [73, 73]], 4: [[27, 27], [73, 27], [27, 73], [73, 73]], 5: [[27, 27], [73, 27], [50, 50], [27, 73], [73, 73]], 6: [[27, 24], [73, 24], [27, 50], [73, 50], [27, 76], [73, 76]] };
   const d6img = n => 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' + PIPS[n].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="10.5" fill="#121417"/>`).join('') + '</svg>');
+  /* dado de ocho caras (dirección del desvío): flecha hacia donde se mueve el balón + número */
+  const d8img = (n, vert) => {
+    const [dx, dy] = DIRS[n - 1], ax = vert ? dy : dx, ay = vert ? -dx : dy, ang = Math.round(Math.atan2(ay, ax) * 180 / Math.PI) + 90;
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g transform="rotate(${ang} 50 46)"><path d="M50 12 74 44H58V76H42V44H26Z" fill="#a3261c"/></g><text x="92" y="96" text-anchor="end" font-family="system-ui,sans-serif" font-weight="800" font-size="28" fill="#121417">${n}</text></svg>`);
+  };
+  /* tirada de dados sin jugador (patada, desvío de pase, rebote): cae junto a una casilla y marca dónde acaba el balón.
+     specs: [{ k: 'd6'|'d8', v }], land: casilla de destino (puede estar fuera de la cancha) */
+  fxDice = async (x, y, specs, txt, land) => {
+    if (SIM || reviewing) return;
+    const n = specs.length, box = $('dfx'); box.innerHTML = ''; box.hidden = false;
+    const cx = Math.max(0, Math.min(W - 1, x)), cy = Math.max(0, Math.min(H - 1, y));
+    const c = cellBox(cx, cy), ds = Math.max(46, Math.min(66, c.sz * 1.15)), gap = 8, tw = n * ds + (n - 1) * gap, above = (VERT ? W - 1 - cx : cy) >= 3, ty = above ? c.cy - c.sz * 1.15 : c.cy + c.sz * 1.15;
+    const tx = Math.max(c.l + tw / 2 + 4, Math.min(c.l + c.w - tw / 2 - 4, c.cx));
+    const face = (sp, v) => sp.k === 'd8' ? d8img(v, VERT) : d6img(v), rnd = sp => sp.k === 'd8' ? 1 + Math.floor(Math.random() * 8) : 1 + Math.floor(Math.random() * 6);
+    const ims = [], anims = [], els = [];
+    specs.forEach((sp, i) => {
+      const lx = tx - tw / 2 + i * (ds + gap), el = document.createElement('div'); el.className = 'fxd d6'; el.style.cssText = `width:${ds}px;height:${ds}px;left:${lx}px;top:${ty - ds / 2}px`;
+      const im = document.createElement('img'); im.src = face(sp, rnd(sp)); el.appendChild(im); box.appendChild(el); ims.push(im); els.push(el);
+      const sx = c.cx - (lx + ds / 2), sy = c.cy - ty, rot = (Math.random() < .5 ? -1 : 1) * 360 * (2 + Math.floor(Math.random() * 2));
+      anims.push(el.animate([
+        { transform: `translate(${sx}px,${sy}px) rotate(0deg) scale(.45)`, opacity: .2 },
+        { transform: `translate(${sx * .45}px,${sy * .45 - 40}px) rotate(${rot * .55}deg) scale(1.3)`, opacity: 1, offset: .5 },
+        { transform: `translate(0,0) rotate(${rot}deg) scale(1)`, opacity: 1 }], { duration: 650 + i * 110, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }));
+    });
+    const tg = document.createElement('div'); tg.className = 'fxt'; tg.style.cssText = `left:${tx}px;top:${above ? ty - ds / 2 - 6 : ty + ds / 2 + 6}px;transform:translate(-50%,${above ? '-100%' : '0'});opacity:0`;
+    tg.textContent = txt; box.appendChild(tg);
+    const tm = setInterval(() => { ims.forEach((im, i) => { im.src = face(specs[i], rnd(specs[i])); }); }, 70);
+    await Promise.all(anims.map(a => a.finished.catch(() => 0)));
+    clearInterval(tm);
+    els.forEach((el, i) => { ims[i].src = face(specs[i], specs[i].v); el.style.transform = 'none'; el.animate([{ transform: 'scale(1.2)' }, { transform: 'scale(1)' }], { duration: 160 }); });
+    tg.style.opacity = 1;
+    if (land) { G.ballAir = land; draw(); }
+    await fxWait(land ? 1100 : 800);
+    if (land) { G.ballAir = null; draw(); }
+    box.hidden = true; box.innerHTML = '';
+  };
   fxD6 = async (p, label, need, r, ok, txt) => {
     if (SIM || reviewing || !p || p.loc !== 'pitch') return;
     const rs = Array.isArray(r) ? r : [r], n = rs.length;
