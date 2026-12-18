@@ -46,10 +46,36 @@
   function lgDef(L) {
     return { name: L.name, pos: L.pos, ab: L.ab, sheet: L.sheet, variant: L.variant, role: L.role, kw: L.kw || '', ma: L.ma, st: L.st, ag: L.ag, pa: L.pa, av: L.av, sk: L.sk.slice(), ex: (L.ex || []).slice(), big: !!L.big };
   }
-  function lgBuild(L, team) {
+  /* todos los equipos parten con la plantilla base de su raza y evolucionan con el tiempo: dev[equipo] = [[posición, n-ésimo, habilidad], ...] */
+  const lgRaceKey = name => Object.keys(ROSTERS).find(k => ROSTERS[k].name === name);
+  function lgRoster(race) {
+    const R = ROSTERS[race], pl = [];
+    for (const d0 of R.players) for (let k = 1; k <= d0.q; k++) pl.push(Object.assign({}, d0, { name: d0.q > 1 ? `${d0.pos} ${k}` : d0.pos, variant: k - 1 + (d0.vo || 0), sk: d0.sk.slice(), ex: [], nth: k }));
+    return pl;
+  }
+  function lgApplyDev(pl, dev) {
+    for (const [pos, n, sk] of dev || []) { const x = pl.find(q => q.pos === pos && q.nth === n); if (x && !x.sk.includes(sk)) { x.sk.push(sk); x.ex.push(sk); } }
+    return pl;
+  }
+  /* después de cada fecha, un equipo puede sumar una mejora a un jugador (habilidad primaria de su posición) */
+  function lgGrow(c, name, race, chance) {
+    if (Math.random() >= chance) return null;
+    const dev = (c.dev = c.dev || {})[name] = (c.dev[name] || []), pl = lgRoster(race).filter(q => !q.big || d(3) === 1);
+    lgApplyDev(pl, dev);
+    const x = pl[d(pl.length) - 1]; if (!x || x.ex.length >= 3) return null;
+    const v = (LG_CAT[race] || {})[x.pos] || 'G/AS', cats = v.split('/')[0].split('').filter(Boolean);
+    const own = k => x.sk.some(s => s.replace(/ \(.*\)/, '') === k);
+    const opts = cats.flatMap(k => LG_SK[k] || []).filter(k => !own(k)); if (!opts.length) return null;
+    const sk = opts[d(opts.length) - 1]; dev.push([x.pos, x.nth, sk]); return [x.name, sk];
+  }
+  const lgDevN = (c, name) => ((c.dev || {})[name] || []).length;
+  function lgOppDef(c, t) {
+    const race = t.rk || lgRaceKey(t.race), R = ROSTERS[race];
+    return { race, name: t.name, rr: R.rr, apo: R.apo, rules: R.rules || [], players: lgApplyDev(lgRoster(race), (c.dev || {})[t.name]) };
+  }
+  function lgBuild(L, team, c) {
     const R = ROSTERS[L.race], lv = LG_LV[team.level];
-    let pl = [];
-    for (const d0 of R.players) for (let k = 1; k <= d0.q; k++) pl.push(Object.assign({}, d0, { name: d0.q > 1 ? `${d0.pos} ${k}` : d0.pos, variant: k - 1 + (d0.vo || 0), sk: d0.sk.slice(), ex: [] }));
+    let pl = lgApplyDev(lgRoster(L.race), c && c.dev ? c.dev[team.name] : null);
     let i = pl.findIndex(x => x.pos === L.pos); if (i < 0) i = pl.findIndex(x => x.role === 'line'); if (i < 0) i = pl.length - 1;
     pl.splice(i, 1);
     const cost = () => pl.reduce((a, x) => a + x.cost, 0) + lgValue(L);
@@ -57,13 +83,6 @@
     let rem = LG_CAP - cost();
     const rr = Math.max(0, Math.min(lv.rr, Math.floor(rem / R.rrCost))); rem -= rr * R.rrCost;
     const apo = R.apo && rem >= 50 ? 1 : 0; if (apo) rem -= 50;
-    let nv = Math.max(0, Math.min(lv.vets, Math.floor(rem / 20)));
-    for (const x of pl.slice().sort((a, b) => b.cost - a.cost)) {
-      if (!nv) break;
-      const sk = ['Block', 'Dodge', 'Tackle', 'Sure Hands'].find(k => !x.sk.some(s => s.startsWith(k)));
-      if (!sk || x.big) continue;
-      x.sk.push(sk); x.ex.push(sk); nv--; rem -= 20;
-    }
     return { def: { race: L.race, name: team.name, rr, apo, rules: R.rules || [], players: [lgDef(L)].concat(pl) }, rr, apo, ok: rr >= 2 && pl.length >= 10, left: rem };
   }
   /* ofertas: equipos de la misma raza (los del Torneo de Campeones y otros países), solo si les alcanza para 11 jugadores y 2 rerolls */
@@ -85,15 +104,16 @@
   /* ---------- liga de la temporada: tu equipo y 5 equipos de los Torneos de Campeones ---------- */
   function lgNewLeague(c) {
     const seen = new Set([c.team.name]), pool = [];
-    for (const T of TORNEOS) T.teams.forEach((t, i) => { if (!seen.has(t.name)) { seen.add(t.name); pool.push({ tid: T.id, i, name: t.name, race: t.race, tv: t.tv || 1150 }); } });
-    const teams = [{ me: true, name: c.team.name, race: lgRace(c.L.race), tv: LG_CAP }].concat(shuffle(pool).slice(0, 5));
+    for (const T of TORNEOS) T.teams.forEach((t, i) => { if (!seen.has(t.name)) { seen.add(t.name); pool.push({ name: t.name, race: t.race, rk: lgRaceKey(t.race) }); } });
+    const teams = [{ me: true, name: c.team.name, race: lgRace(c.L.race), rk: c.L.race }].concat(shuffle(pool.filter(t => t.rk)).slice(0, 5));
     const ids = [0, 1, 2, 3, 4, 5], fx = [];
     for (let r = 0; r < 5; r++) { const rd = []; for (let k = 0; k < 3; k++) rd.push(r % 2 ? [ids[5 - k], ids[k]] : [ids[k], ids[5 - k]]); fx.push(rd); ids.splice(1, 0, ids.pop()); }
     return { teams, fx, res: [], round: 0, po: null };
   }
-  function lgSimScore(ta, tb) {
+  function lgSimScore(ta, tb, c) {
     const g = adv => { const r = Math.random() + adv; return r < 0.22 ? 0 : r < 0.55 ? 1 : r < 0.85 ? 2 : 3; };
-    const adv = ((ta.tv || 1150) - (tb.tv || 1150)) * 0.0012;
+    const tv = t => (ROSTERS[t.rk] ? 4 - ROSTERS[t.rk].tier : 1) * 40 + lgDevN(c, t.name) * 20;
+    const adv = (tv(ta) - tv(tb)) * 0.0012;
     return [g(adv), g(-adv)];
   }
   function lgTable(lg) {
@@ -117,8 +137,10 @@
   /* cierra una fecha: tu resultado (o null si no jugaste) y simula el resto */
   function lgCloseRound(c, mine) {
     const lg = c.lg, T = lg.teams, news = [];
-    const play = (a, b) => { if (mine && ((a === 0) || (b === 0))) return a === 0 ? [a, b, mine[0], mine[1]] : [a, b, mine[1], mine[0]]; const [x, y] = lgSimScore(T[a], T[b]); return [a, b, x, y]; };
+    const play = (a, b) => { if (mine && ((a === 0) || (b === 0))) return a === 0 ? [a, b, mine[0], mine[1]] : [a, b, mine[1], mine[0]]; const [x, y] = lgSimScore(T[a], T[b], c); return [a, b, x, y]; };
     const nameR = r => `${T[r[0]].name} ${r[2]}, ${T[r[1]].name} ${r[3]}`;
+    const grow = ids => { for (const i of ids) { const g = lgGrow(c, T[i].name, T[i].rk || lgRaceKey(T[i].race), 0.6); if (g && T[i].me) news.push(`En tu equipo, ${g[0]} aprende ${g[1]}.`); } };
+    grow(lg.round < 5 ? T.map((t, i) => i) : !lg.po.semiRes ? lg.po.semi.flat() : lg.po.final);
     if (lg.round < 5) {
       const rd = lg.fx[lg.round].map(([a, b]) => play(a, b)); lg.res.push(rd); lg.round++;
       rd.forEach(r => { if (!(mine && (r[0] === 0 || r[1] === 0))) news.push(nameR(r)); });
@@ -152,11 +174,14 @@
     $('ctT').textContent = title; $('ctX').innerHTML = lgStatusHtml() + (html || ''); paintTrio($('ctX'));
     $('ctStep').innerHTML = ''; $('ctStep').hidden = true; $('ctStep').onclick = null;
   }
+  /* la pregunta aparece al centro de la cancha, sobre el tablero, para que no se pierda */
   function lgAsk(title, html, btns) {
     lgCartel(title, html);
-    const st = $('ctStep'); st.hidden = false;
-    st.innerHTML = '<div class="lg-btns">' + btns.map((b, i) => `<button data-i="${i}" class="${b.primary ? 'primary' : ''}"${b.dis ? ' disabled' : ''}${b.tip ? ` title="${esc(b.tip)}"` : ''}>${b.label}</button>`).join('') + '</div>';
-    return new Promise(res => { st.onclick = e => { const b = e.target.closest('button[data-i]'); if (!b || b.disabled) return; st.onclick = null; res(btns[+b.dataset.i].v); }; });
+    let q = $('lgQ'); if (!q) { q = document.createElement('div'); q.id = 'lgQ'; $('boardWrap').appendChild(q); }
+    const cf = Math.round(LM ? LM.conf : 0);
+    q.innerHTML = `<div class="lgq-h">${esc(title)}</div>${html ? `<div class="lgq-x">${html}</div>` : ''}<div class="lgq-s">Confianza <b>${cf}</b> · SPP del partido <b>${LM && LM.P ? sppOf(LM.P) : 0}</b></div><div class="lg-btns">` + btns.map((b, i) => `<button data-i="${i}" class="${b.primary ? 'primary' : ''}"${b.dis ? ' disabled' : ''}${b.tip ? ` title="${esc(b.tip)}"` : ''}>${b.label}</button>`).join('') + '</div>';
+    q.hidden = false;
+    return new Promise(res => { q.onclick = e => { const b = e.target.closest('button[data-i]'); if (!b || b.disabled) return; q.onclick = null; q.hidden = true; res(btns[+b.dataset.i].v); }; });
   }
   function lgConf(dv, why) {
     if (!LM || !dv) return;
@@ -295,7 +320,7 @@
     async confirm(kind, text, p) { return (p && p.legend) ? this.h.confirm(kind, text, p) : super.confirm(kind, text, p); }
   }
   async function lgMatch(c, oppDef, label) {
-    const L = c.L, b = lgBuild(L, c.team);
+    const L = c.L, b = lgBuild(L, c.team, c);
     curMode = 'legend'; hist = []; lastSnap = null;
     newGame(b.def, JSON.parse(JSON.stringify(oppDef))); ulog = [];
     const P = G.teams[0].players[0]; P.legend = true; P.niggle = L.niggle || 0;
@@ -308,7 +333,7 @@
     onLog(`${label}: ${G.teams[0].name} contra ${G.teams[1].name}`, 'hd');
     try { await runMatch(); } finally { SIM = false; }
     ui.phase = 'idle'; ui.only = null; refresh();
-    document.body.classList.remove('lgm'); $('cartel').hidden = true; $('ctStep').onclick = null; $('ctStep').hidden = false;
+    document.body.classList.remove('lgm'); $('cartel').hidden = true; $('ctStep').onclick = null; $('ctStep').hidden = false; if ($('lgQ')) $('lgQ').hidden = true;
     /* MVP: uno al azar entre los que jugaron de tu equipo */
     const pl = G.teams[0].players.filter(q => q.played), mvp = pl.length ? pl[d(pl.length) - 1] : null;
     if (mvp) addSPP(mvp, 'mvp');
@@ -510,7 +535,7 @@
     if (!nx) return;
     let mine = null, out = [];
     if (nx.opp != null && !c.out && !L.miss) {
-      const ot = lg.teams[nx.opp], T = TORNEOS.find(t => t.id === ot.tid), oppDef = T.teams[ot.i];
+      const ot = lg.teams[nx.opp], oppDef = lgOppDef(c, ot);
       const r = await lgMatch(c, oppDef, `${nx.label} · ${c.team.name} contra ${ot.name}`);
       mine = [r.sa, r.sb]; c.conf = r.conf;
       const sp = r.sp, exp = lgExpect(L);
@@ -553,7 +578,7 @@
       if (!nx) { await lgSeasonEnd(S); continue; }
       const opp = nx.opp != null ? c.lg.teams[nx.opp] : null;
       const minUp = Math.min(...['rp', 'cp', 'cs', 'st'].map(k => lgCost(L, k)));
-      const nextTxt = c.out ? 'Estás sin club hasta fin de temporada.' : nx.opp == null ? `${nx.label}: tu equipo quedó eliminado.` : L.miss ? `${nx.label} contra <b>${esc(opp.name)}</b> (${esc(opp.race)}). Te lo pierdes por lesión.` : `${nx.label} contra <b>${esc(opp.name)}</b> (${esc(opp.race)}).`;
+      const nextTxt = c.out ? 'Estás sin club hasta fin de temporada.' : nx.opp == null ? `${nx.label}: tu equipo quedó eliminado.` : L.miss ? `${nx.label} contra <b>${esc(opp.name)}</b> (${esc(opp.race)}). Te lo pierdes por lesión.` : `${nx.label} contra <b>${esc(opp.name)}</b> (${esc(opp.race)}, ${lgDevN(c, opp.name) ? lgDevN(c, opp.name) + ' mejoras en su plantilla' : 'plantilla base'}).`;
       const canPlay = nx.opp != null && !c.out && !L.miss;
       const v = await ask(`<h2>Centro de carrera</h2><div class="lg-hub"><div>${cardHtml(c)}<div class="lg-next"><b>Próximo partido</b><p>${nextTxt}</p></div><div class="lg-news"><b>Noticias</b>${c.news.slice(0, 6).map(n => `<p>${esc(n)}</p>`).join('')}</div></div><div><b>${esc(c.team.name)} · temporada ${c.season}</b><small class="sub"> equipo ${LG_LV[c.team.level].name.toLowerCase()}</small>${lgTableHtml(c.lg)}<p class="sub">Los 4 primeros juegan semifinal y final.</p></div></div>`,
         [{ label: canPlay ? 'Jugar partido' : 'Simular fecha', value: 'play', primary: true }, { label: 'Entrenar', value: 'train', soon: false }, { label: `Mejoras (${L.spp} SPP)`, value: 'up' }, { label: 'Salir al menú', value: 'menu' }].filter(b => (b.value !== 'train' || (!c.trained && !L.miss && !c.out)) && (b.value !== 'up' || L.spp >= minUp)), true, 'lgbox', () => paintTrio($('modalBody')));

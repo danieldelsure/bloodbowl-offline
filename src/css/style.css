@@ -596,3 +596,14 @@ body.mob .gal{grid-template-columns:repeat(3,1fr);gap:8px}body.mob .gal-card img
   body.lgm #cartel #ctX p{margin:2px 0}
   body.lgm #cartel .lg-btns button{padding:6px 11px;font-size:14px}
   body.lgm #cartel .lg-bar{width:80px}
+  #lgQ{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;background:#121417ee;color:var(--bone);border-left:6px solid #ffd23f;padding:14px 18px 16px;box-shadow:8px 8px 0 #000a;max-width:min(560px,92%);animation:lgqIn .18s ease-out}
+  #lgQ[hidden]{display:none}
+  #lgQ .lgq-h{font:900 30px/1 var(--disp);text-transform:uppercase;color:#ffd23f;margin-bottom:6px}
+  #lgQ .lgq-x{font-size:14px;margin-bottom:4px} #lgQ .lgq-x p{margin:2px 0}
+  #lgQ .lgq-s{font-size:13px;opacity:.85;margin-bottom:10px}
+  #lgQ .lg-btns{display:flex;flex-wrap:wrap;gap:8px}
+  #lgQ .lg-btns button{padding:10px 16px;font-size:16px;background:var(--panel2);color:var(--txt);border:1px solid #ffffff30}
+  #lgQ .lg-btns button.primary{background:#ffd23f;color:#121417;border:0;font-weight:800}
+  #lgQ .lg-btns button:disabled{opacity:.35;cursor:default}
+  @keyframes lgqIn{from{opacity:0;transform:translate(-50%,-44%)}to{opacity:1;transform:translate(-50%,-50%)}}
+  body.mob #lgQ{grid-column:1;padding:10px 12px} body.mob #lgQ .lgq-h{font-size:22px} body.mob #lgQ .lg-btns button{padding:8px 12px;font-size:14px}
